@@ -97,6 +97,12 @@ class BlogViewTests(TestCase):
 
 
 class MarkdownSafetyTests(TestCase):
+    def test_markdown_opens_page_links_and_preserves_in_page_anchors(self):
+        rendered = markdown_to_html("[Fuente](https://example.com/) [Sección](#seccion)")
+
+        self.assertIn('href="https://example.com/" target="_blank" rel="noopener noreferrer"', rendered)
+        self.assertIn('<a href="#seccion">Sección</a>', rendered)
+
     def test_markdown_removes_script_tags(self):
         rendered = markdown_to_html("<script>alert('xss')</script><strong>Seguro</strong>")
 

@@ -96,7 +96,7 @@ En WebKit de Playwright sobre Windows, la intro se comprobó por HTTPS local a 3
 
 ### Recursos visuales de la portada
 
-El hero mantiene la posición y perspectiva de los retratos en reposo. Su indicador inferior enlaza a Sobre mí. El pie completo y el compacto comparten el parcial de navegación. Los GIF transparentes muestran un ciclo breve al entrar en pantalla y usan una imagen fija cuando se prefiere movimiento reducido. En móvil, WhatsApp se desplaza hacia arriba mientras la navegación del pie está visible para dejar accesibles sus tres enlaces. [Navegación del pie](../blandskron/templates/landing/partials/_footer_navigation.html)
+El hero conserva las tres posiciones y perspectivas de los retratos. Al pulsar sobre ellos o activar el control con el teclado, cada imagen pasa a la posición siguiente. Con movimiento reducido, el cambio es inmediato. El pie completo y el compacto comparten el parcial de navegación. Los GIF transparentes muestran un ciclo breve al entrar en pantalla y usan una imagen fija cuando se prefiere movimiento reducido. En móvil, WhatsApp se desplaza hacia arriba mientras la navegación del pie está visible para dejar accesibles sus tres enlaces. [Navegación del pie](../blandskron/templates/landing/partials/_footer_navigation.html)
 
 Las tarjetas usan imágenes locales adaptadas a WebP. El diagrama de Agnara se elaboró a partir de su arquitectura pública. KronLearn usa la ilustración del proyecto, identificada como tal. [Agnara](https://github.com/Blandskron/agnara/blob/main/ARCHITECTURE.md) · [KronLearn](https://github.com/Blandskron/KronLearn/blob/main/frontend/kronlearn-app/public/assets/illustrations/hero-adaptive-learning.svg)
 

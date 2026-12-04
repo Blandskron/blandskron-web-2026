@@ -1,6 +1,6 @@
 {% load static %}
 {% with icon_path="img/footer/"|add:icon %}
-  <a href="{% url 'landing:home' %}#{{ fragment }}" class="footer-pill__item">
+  <a {% if page_view != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="{% url 'landing:home' %}#{{ fragment }}" class="footer-pill__item">
     <picture class="footer-pill__ico" aria-hidden="true">
       <source media="(prefers-reduced-motion: reduce)" srcset="{% static icon_path|add:'.png' %}">
       <img class="footer-pill__gif" src="{% static icon_path|add:'.png' %}"

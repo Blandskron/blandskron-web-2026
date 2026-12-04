@@ -111,6 +111,16 @@ class PublicPagesIntegrationTests(TestCase):
 
         self.assertEqual(self.client.get(reverse("landing:project_detail", args=["desconocido"])).status_code, 404)
 
+    def test_project_details_include_their_illustration_and_expanded_content(self):
+        for slug, project in PROJECTS.items():
+            with self.subTest(project=slug):
+                response = self.client.get(reverse("landing:project_detail", args=[slug]))
+                self.assertContains(response, f"img/portfolio/{slug}.webp")
+                self.assertContains(response, project.image_alt)
+                self.assertGreaterEqual(len(project.detail_points), 2)
+                for point in project.detail_points:
+                    self.assertContains(response, point)
+
     def test_public_pages_resolve_through_root_urlconf(self):
         routes = (
             ("landing:home", "landing/index.html"),
@@ -148,3 +158,18 @@ class PublicPagesIntegrationTests(TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, status_code)
                 self.assertTemplateUsed(response, template_name)
+
+    def test_not_found_recovery_links_navigate_in_the_current_tab(self):
+        response = self.client.get("/ruta-inexistente/")
+        for url, label in (
+            ("/", "Ir al inicio"),
+            (reverse("landing:terms_and_conditions"), "Conocer Blandskron"),
+            ("/#contact", "Contactar al equipo"),
+        ):
+            with self.subTest(url=url):
+                self.assertContains(
+                    response,
+                    f'<a class="btn-outline" href="{url}">{label}</a>',
+                    status_code=404,
+                    html=True,
+                )

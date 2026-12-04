@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
   <main class="legal-page">
@@ -8,9 +9,24 @@
       <p class="legal-page__updated">{{ project.status }}</p>
       {% include "landing/partials/_section-separator.html" %}
       <p class="text-lg text-white/80">{{ project.description }}</p>
+      {% if project.image_alt %}
+        <figure class="project-detail__figure">
+          <img src="{% static 'img/portfolio/'|add:project.slug|add:'.webp' %}" alt="{{ project.image_alt }}"
+               width="768" height="432" decoding="async">
+          <figcaption>{{ project.image_alt }}</figcaption>
+        </figure>
+      {% endif %}
       <section>
         <h2>Alcance</h2>
         <p>{{ project.scope }}</p>
+      </section>
+      <section>
+        <h2>Cómo funciona</h2>
+        <ul class="project-detail__points">
+          {% for point in project.detail_points %}
+            <li>{{ point }}</li>
+          {% endfor %}
+        </ul>
       </section>
       <section>
         <h2>Tecnologías</h2>
@@ -20,11 +36,11 @@
           {% endfor %}
         </ul>
       </section>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a class="btn-outline" href="{{ project.repository }}">Repositorio</a>
-        <a class="btn-outline" href="{{ project.documentation }}">Documentación</a>
-        {% if project.showcase %}<a class="btn-outline" href="{{ project.showcase }}">{{ project.showcase_label }}</a>{% endif %}
-        <a class="btn-outline" href="{% url 'landing:home' %}#projects">Volver a proyectos</a>
+      <div class="project-detail__actions flex flex-wrap gap-3">
+        <a target="_blank" rel="noopener noreferrer" class="btn-outline" href="{{ project.repository }}">Repositorio</a>
+        <a target="_blank" rel="noopener noreferrer" class="btn-outline" href="{{ project.documentation }}">Documentación</a>
+        {% if project.showcase %}<a target="_blank" rel="noopener noreferrer" class="btn-outline" href="{{ project.showcase }}">{{ project.showcase_label }}</a>{% endif %}
+        <a target="_blank" rel="noopener noreferrer" class="btn-outline" href="{% url 'landing:home' %}#projects">Volver a proyectos</a>
       </div>
     </article>
   </main>

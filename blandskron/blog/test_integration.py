@@ -61,6 +61,8 @@ class BlogFlowIntegrationTests(TestCase):
         self.assertNotContains(search_response, self.security_post.title)
         self.assertContains(tag_response, self.security_post.title)
         self.assertNotContains(tag_response, self.devops_post.title)
+        self.assertContains(tag_response, f'<a href="?tag={self.security.slug}"')
+        self.assertContains(tag_response, f'<a href="{reverse("blog:blog_list")}"')
 
     def test_post_detail_resolves_slug_and_renders_content(self):
         response = self.client.get(

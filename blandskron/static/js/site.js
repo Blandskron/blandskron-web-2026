@@ -9,6 +9,18 @@
     }, { capture: true, once: true });
   }
 
+  var heroPortraits = document.querySelector("[data-hero-portraits]");
+  if (heroPortraits) {
+    var portraits = heroPortraits.querySelectorAll("[data-portrait-slot]");
+    heroPortraits.addEventListener("click", function () {
+      portraits.forEach(function (portrait) {
+        var slot = Number(portrait.dataset.portraitSlot);
+        portrait.dataset.portraitSlot = slot === 1 ? portraits.length : slot - 1;
+      });
+    });
+    heroPortraits.disabled = false;
+  }
+
   document.addEventListener("click", function (event) {
     var trigger = event.target.closest("[data-scroll]");
     if (!trigger) return;

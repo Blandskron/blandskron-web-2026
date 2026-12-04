@@ -5,24 +5,24 @@
       <div class="flex h-14 items-center justify-between px-3 sm:px-4">
 
         <div class="flex items-center gap-3">
-          <a href="/#home" data-scroll="home" class="flex items-center gap-2">
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#home" data-scroll="home" class="flex items-center gap-2">
             <img src="{% static 'img/logo.png' %}" alt="Blandskron" class="h-8 w-auto" />
           </a>
         </div>
 
         <nav class="hidden md:flex items-center gap-1">
-          <a href="{% url 'blog:blog_list' %}" 
+          <a target="_blank" rel="noopener noreferrer" href="{% url 'blog:blog_list' %}"
              class="nav-link {% if request.resolver_match.app_name == 'blog' %}is-active{% endif %}">
             Blog
           </a>
-          <a href="/#about" data-scroll="about" class="nav-link">Sobre Mí</a>
-          <a href="/#services" data-scroll="services" class="nav-link">Servicios</a>
-          <a href="/#certifications" data-scroll="certifications" class="nav-link">Formación</a>
-          <a href="/#contact" data-scroll="contact" class="nav-link">Contacto</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#about" data-scroll="about" class="nav-link">Sobre Mí</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#services" data-scroll="services" class="nav-link">Servicios</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#certifications" data-scroll="certifications" class="nav-link">Formación</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#contact" data-scroll="contact" class="nav-link">Contacto</a>
         </nav>
 
         <div class="flex items-center gap-2">
-          <a href="/#contact" data-scroll="contact"
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#contact" data-scroll="contact"
              class="hidden sm:inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium
                     bg-gradient-to-r from-[#8B5CF6] to-[#A78BFA]
                     hover:from-[#7C3AED] hover:to-[#8B5CF6]
@@ -40,11 +40,11 @@
 
       <div id="mobileMenu" class="mobile-menu hidden md:hidden px-3 sm:px-4 pb-3">
         <div class="grid gap-2 pt-2 text-white">
-          <a href="/#home" data-scroll="home" class="nav-link w-full justify-start">Home</a>
-          <a href="{% url 'blog:blog_list' %}" class="nav-link w-full justify-start {% if request.resolver_match.app_name == 'blog' %}is-active{% endif %}">Blog</a>
-          <a href="/#about" data-scroll="about" class="nav-link w-full justify-start">Sobre Mí</a>
-          <a href="/#services" data-scroll="services" class="nav-link w-full justify-start">Servicios</a>
-          <a href="/#contact" data-scroll="contact" class="nav-link w-full justify-start">Contacto</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#home" data-scroll="home" class="nav-link w-full justify-start">Home</a>
+          <a target="_blank" rel="noopener noreferrer" href="{% url 'blog:blog_list' %}" class="nav-link w-full justify-start {% if request.resolver_match.app_name == 'blog' %}is-active{% endif %}">Blog</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#about" data-scroll="about" class="nav-link w-full justify-start">Sobre Mí</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#services" data-scroll="services" class="nav-link w-full justify-start">Servicios</a>
+          <a {% if request.resolver_match.view_name != "landing:home" %}target="_blank" rel="noopener noreferrer"{% endif %} href="/#contact" data-scroll="contact" class="nav-link w-full justify-start">Contacto</a>
         </div>
       </div>
     </div>

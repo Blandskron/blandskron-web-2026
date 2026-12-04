@@ -1,7 +1,7 @@
 <nav class="footer-pill" aria-label="Navegación footer">
-  {% include "landing/partials/_footer_icon_link.html" with fragment="projects" icon="projects" label="Proyectos" only %}
+  {% include "landing/partials/_footer_icon_link.html" with fragment="projects" icon="projects" label="Proyectos" page_view=request.resolver_match.view_name only %}
   <span class="footer-pill__divider" aria-hidden="true"></span>
-  {% include "landing/partials/_footer_icon_link.html" with fragment="experience" icon="experience" label="Experiencia" only %}
+  {% include "landing/partials/_footer_icon_link.html" with fragment="experience" icon="experience" label="Experiencia" page_view=request.resolver_match.view_name only %}
   <span class="footer-pill__divider" aria-hidden="true"></span>
-  {% include "landing/partials/_footer_icon_link.html" with fragment="education" icon="education" label="Educación" only %}
+  {% include "landing/partials/_footer_icon_link.html" with fragment="education" icon="education" label="Educación" page_view=request.resolver_match.view_name only %}
 </nav>

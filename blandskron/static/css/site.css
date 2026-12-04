@@ -290,9 +290,25 @@ html { scroll-behavior: smooth; }
 
 /* contenedor debe permitir posicionamiento absoluto interno */
 .hero-images {
+  display: block;
   position: relative;
   width: 100%;
   height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.hero-images:enabled {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-images:enabled .img-float {
+    transition-property: left, top, width, height, transform;
+    transition-duration: .55s;
+    transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+  }
 }
 
 /* base */
@@ -314,16 +330,16 @@ html { scroll-behavior: smooth; }
 }
 
 /* posiciones (3 cards) */
-.img-1{
+.img-float[data-portrait-slot="1"]{
   width: 64%;
   height: 74%;
-  right: 2%;
+  left: 34%;
   top: 12%;
   z-index: 3;
   transform: translateZ(40px) rotateY(-10deg) rotateX(2deg);
 }
 
-.img-2{
+.img-float[data-portrait-slot="2"]{
   width: 40%;
   height: 46%;
   left: -4%;
@@ -332,11 +348,11 @@ html { scroll-behavior: smooth; }
   transform: translateZ(20px) rotateY(8deg) rotateX(-2deg);
 }
 
-.img-3{
+.img-float[data-portrait-slot="3"]{
   width: 38%;
   height: 44%;
   left: 0%;
-  bottom: -4%;
+  top: 60%;
   z-index: 1;
   transform: translateZ(10px) rotateY(10deg) rotateX(2deg);
 }
@@ -712,6 +728,37 @@ html { scroll-behavior: smooth; }
   border-radius: .375rem;
 }
 
+.academic-card {
+  max-width: 42rem;
+}
+
+.academic-card__studies {
+  display: grid;
+  gap: 1rem;
+}
+
+.community-card__organizer {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.project-category {
+  align-self: flex-start;
+  padding: .25rem .625rem;
+  font-size: .75rem;
+  line-height: 1.25;
+}
+
+.project-card--featured {
+  max-width: 48rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.project-card--featured .project-category {
+  align-self: center;
+}
+
 .project-card__cover {
   display: block;
   width: 100%;
@@ -723,6 +770,48 @@ html { scroll-behavior: smooth; }
 
 .project-card__cover--featured {
   max-width: 42rem;
+  margin-inline: auto;
+}
+
+.project-detail__figure {
+  margin-block: 1.75rem;
+}
+
+.project-detail__figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: .75rem;
+}
+
+.project-detail__figure figcaption {
+  margin-top: .5rem;
+  font-size: .875rem;
+  color: rgba(255,255,255,.70);
+}
+
+.project-detail__points {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+
+.project-detail__points li + li {
+  margin-top: .65rem;
+}
+
+.project-detail__actions {
+  margin-top: 3rem;
+}
+
+.legal-page__content .project-detail__actions a {
+  text-decoration: none;
+}
+
+@media (min-width: 640px) {
+  .academic-card__studies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Texto */
