@@ -1,15 +1,13 @@
 # Configuración
 
-La configuración se carga desde `.env` ubicado junto a `manage.py` y desde variables del entorno del contenedor. `.env` no debe versionarse.
+Django carga variables del proceso y del `.env` junto a `manage.py`. Usa [example.env](../../example.env) como inventario y configura valores propios del entorno. Mantén las credenciales fuera de Git. [Ajustes de Django](../../blandskron/blandskron/settings.py)
 
-Variables confirmadas por el código y el entrypoint:
+| Área | Variables y comportamiento |
+| --- | --- |
+| Django | `DJANGO_DEBUG` está desactivado por defecto. Con debug desactivado, definir `DJANGO_SECRET_KEY` y `DJANGO_ALLOWED_HOSTS` para servir el sitio. |
+| Transporte | `DJANGO_SECURE_SSL_REDIRECT` está activo por defecto fuera del runner de pruebas. Para una vista previa HTTP en loopback, desactivarlo sólo en el proceso local. |
+| SQLite y estáticos | `DJANGO_DB_PATH` controla la ruta de la base. El valor local por defecto es `blandskron/db.sqlite3` y Compose apunta a `/data/db.sqlite3`. WhiteNoise sirve los estáticos recopilados en `STATIC_ROOT`. |
+| SMTP | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_SSL`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_SUBJECT_PREFIX`, `EMAIL_TIMEOUT` y `CONTACT_NOTIFY_EMAIL`. El puerto 465 fuerza SSL y desactiva TLS. |
+| Superusuario de Docker | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` y `DJANGO_SUPERUSER_PASSWORD` se leen en el entrypoint cuando corresponde. [Entrypoint](../../docker-entrypoint.sh) |
 
-- Django: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`.
-- SMTP: `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_SSL`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_SUBJECT_PREFIX`, `EMAIL_TIMEOUT`, `CONTACT_NOTIFY_EMAIL`.
-- Superusuario opcional: `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD`.
-
-El puerto SMTP `465` fuerza SSL y desactiva TLS; otros puertos usan los flags configurados. La base de datos es SQLite; localmente usa `blandskron/db.sqlite3` y Docker configura `DJANGO_DB_PATH=/data/db.sqlite3` para persistir solo los datos. Los estáticos se sirven desde `STATIC_ROOT` usando WhiteNoise.
-
-Valida la configuración sin imprimir valores con `cd blandskron; python manage.py check`.
-
-> Pendiente de confirmar: valores requeridos por entorno, perfiles diferenciados local/staging/producción y configuración oficial de dominio.
+Las comprobaciones de configuración aparecen en [Pruebas](TESTS.md). El host canónico y la configuración efectiva de producción se validan en el ciclo de lanzamiento sin exponer valores sensibles.

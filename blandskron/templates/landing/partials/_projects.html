@@ -1,0 +1,19 @@
+<section id="projects" class="py-20 bg-[#0f0f0f] relative">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-16 fade-up">
+      <h2 class="text-3xl sm:text-4xl lg:text-5xl text-white mb-4">Mis proyectos abiertos</h2>
+      {% include "landing/partials/_section-separator.html" %}
+      <p class="text-lg text-white/70 max-w-2xl mx-auto">Desarrollo software abierto para documentar conocimiento, aprender y colaborar.</p>
+    </div>
+
+    <div class="max-w-5xl mx-auto">
+      {% include "landing/partials/_project_card.html" with project=featured_project featured=True only %}
+      <h3 class="text-2xl text-white mt-8 mb-6">Ecosistema Kron</h3>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for project in kron_projects %}
+          {% include "landing/partials/_project_card.html" with project=project only %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>

@@ -12,10 +12,12 @@ https://blandskron.com
 
 from unittest.mock import patch
 
+from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import ContactMessage
+from .portfolio import PROJECTS
 
 
 class ContactFlowIntegrationTests(TestCase):
@@ -60,6 +62,55 @@ class ContactFlowIntegrationTests(TestCase):
 
 
 class PublicPagesIntegrationTests(TestCase):
+    def test_intro_is_hidden_by_default_and_rendered_before_the_home_header(self):
+        response = self.client.get(reverse("landing:home"))
+        page = response.content.decode()
+
+        self.assertContains(response, 'class="site-intro" hidden aria-hidden="true"')
+        self.assertContains(response, 'id="intro-styles"')
+        self.assertLess(page.index('class="site-intro"'), page.index('id="site-header"'))
+        self.assertNotContains(self.client.get(reverse("blog:blog_list")), 'class="site-intro"')
+
+    def test_home_links_to_project_details_and_legacy_fragments(self):
+        response = self.client.get(reverse("landing:home"))
+
+        self.assertTemplateUsed(response, "landing/partials/_section-separator.html")
+        for fragment in ("home", "about", "experience", "services", "projects", "certifications", "education", "contact"):
+            self.assertContains(response, f'id="{fragment}"', count=1)
+
+        for slug in PROJECTS:
+            self.assertContains(response, reverse("landing:project_detail", args=[slug]))
+
+    def test_home_references_project_covers_institution_logos_and_footer_animations(self):
+        response = self.client.get(reverse("landing:home"))
+
+        assets = [f"img/portfolio/{slug}.webp" for slug in PROJECTS]
+        assets += ["img/portfolio/tech-universidad.webp", "img/portfolio/python-chile.webp"]
+        assets += [
+            f"img/footer/{name}.{extension}"
+            for name in ("projects", "experience", "education")
+            for extension in ("png", "gif")
+        ]
+        for asset in assets:
+            with self.subTest(asset=asset):
+                self.assertIsNotNone(finders.find(asset))
+                self.assertContains(response, asset)
+
+    def test_project_pages_have_canonical_and_public_metadata(self):
+        sitemap = self.client.get(reverse("sitemap_xml"))
+
+        for slug, project in PROJECTS.items():
+            with self.subTest(project=slug):
+                url = reverse("landing:project_detail", args=[slug])
+                canonical = f"https://www.blandskron.com{url}"
+                response = self.client.get(url)
+                self.assertContains(response, f'<link rel="canonical" href="{canonical}">', html=True)
+                self.assertContains(response, project.repository)
+                self.assertContains(response, "SoftwareSourceCode")
+                self.assertContains(sitemap, f"<loc>{canonical}</loc>")
+
+        self.assertEqual(self.client.get(reverse("landing:project_detail", args=["desconocido"])).status_code, 404)
+
     def test_public_pages_resolve_through_root_urlconf(self):
         routes = (
             ("landing:home", "landing/index.html"),

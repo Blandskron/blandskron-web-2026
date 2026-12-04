@@ -33,6 +33,14 @@ body {
 }
 
 /* ====== HEADER ====== */
+html[data-intro-page] {
+  scroll-padding-top: 5.5rem;
+}
+
+html[data-intro-page]:not(.landing-smooth-scroll) {
+  scroll-behavior: auto;
+}
+
 .header-glass{
   border: 1px solid rgba(255,255,255,.10);
   background: rgba(15,15,15,.55);
@@ -115,22 +123,6 @@ body {
   0%{ background-position: 0% 50%; }
   50%{ background-position: 100% 50%; }
   100%{ background-position: 0% 50%; }
-}
-
-.bounce-y{
-  animation: bounceY 1.6s ease-in-out infinite;
-}
-@keyframes bounceY{
-  0%,100%{ transform: translate(-50%,0); }
-  50%{ transform: translate(-50%,8px); }
-}
-
-.dot-y{
-  animation: dotY 1.6s ease-in-out infinite;
-}
-@keyframes dotY{
-  0%,100%{ transform: translateY(0); opacity:.85; }
-  50%{ transform: translateY(10px); opacity:1; }
 }
 
 /* ====== REUSABLE UI CARDS (si tus partials los usan) ====== */
@@ -312,7 +304,6 @@ html { scroll-behavior: smooth; }
   background: rgba(255,255,255,.04);
   box-shadow: 0 24px 80px rgba(0,0,0,.45);
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .img-float img{
@@ -330,7 +321,6 @@ html { scroll-behavior: smooth; }
   top: 12%;
   z-index: 3;
   transform: translateZ(40px) rotateY(-10deg) rotateX(2deg);
-  animation: float1 7s ease-in-out infinite;
 }
 
 .img-2{
@@ -340,7 +330,6 @@ html { scroll-behavior: smooth; }
   top: 4%;
   z-index: 2;
   transform: translateZ(20px) rotateY(8deg) rotateX(-2deg);
-  animation: float2 8s ease-in-out infinite;
 }
 
 .img-3{
@@ -350,21 +339,6 @@ html { scroll-behavior: smooth; }
   bottom: -4%;
   z-index: 1;
   transform: translateZ(10px) rotateY(10deg) rotateX(2deg);
-  animation: float3 9s ease-in-out infinite;
-}
-
-/* animaciones */
-@keyframes float1{
-  0%,100%{ transform: translateZ(40px) translateY(0) rotateY(-10deg) rotateX(2deg); }
-  50%{ transform: translateZ(40px) translateY(-10px) rotateY(-12deg) rotateX(3deg); }
-}
-@keyframes float2{
-  0%,100%{ transform: translateZ(20px) translateY(0) rotateY(8deg) rotateX(-2deg); }
-  50%{ transform: translateZ(20px) translateY(12px) rotateY(10deg) rotateX(-1deg); }
-}
-@keyframes float3{
-  0%,100%{ transform: translateZ(10px) translateY(0) rotateY(10deg) rotateX(2deg); }
-  50%{ transform: translateZ(10px) translateY(-8px) rotateY(12deg) rotateX(1deg); }
 }
 
 /* ====== WhatsApp floating button (look similar a tu referencia) ====== */
@@ -726,6 +700,31 @@ html { scroll-behavior: smooth; }
   display:block;
 }
 
+.institution-logo {
+  width: auto;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.institution-logo--tech {
+  padding: .2rem .45rem;
+  background: #fff;
+  border-radius: .375rem;
+}
+
+.project-card__cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: .75rem;
+}
+
+.project-card__cover--featured {
+  max-width: 42rem;
+}
+
 /* Texto */
 .footer-pill__label{
   font-size: 14px;
@@ -772,6 +771,9 @@ footer#footer > .max-w-3xl > nav:not(.footer-pill) a:focus-visible{
 
 /* Responsive */
 @media (max-width: 640px){
+  .footer-nav-visible .wa-float{
+    bottom: 15rem;
+  }
   .footer-pill{
     width: 100%;
     border-radius: 18px;
@@ -990,8 +992,6 @@ footer#footer > .max-w-3xl > nav:not(.footer-pill) a:focus-visible{
 }
 .blog-content h2,
 .blog-content h3{ color: var(--color-white); margin-top: 2.5rem; margin-bottom: 1.2rem; font-weight: var(--font-weight-bold); border-left: 3px solid #8B5CF6; padding-left: 1rem; }
-.blog-content pre{ background: rgba(255,255,255,.05) !important; padding: 1.5rem; border-radius: var(--radius-xl); border: 1px solid rgba(255,255,255,.1); overflow-x: auto; margin: 2rem 0; }
-.blog-content code{ font-family: var(--font-mono); font-size: .9em; }
 .blog-content img{ display: block; max-width: 100%; height: auto; }
 .blog-content table{ display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .blog-content th,

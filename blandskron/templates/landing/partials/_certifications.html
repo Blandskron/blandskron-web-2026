@@ -28,19 +28,17 @@
           />
         </svg>
 
-        <span class="text-white/90">Formación y Certificaciones</span>
+        <span class="text-white/90">Formación y comunidad</span>
       </div>
 
       <h2 class="text-3xl sm:text-4xl lg:text-5xl text-white mb-4">
-        Facilitador Acreditado SENCE (REUF)
+        Mi formación y experiencia como facilitador
       </h2>
 
       {% include "landing/partials/_section-separator.html" %}
 
       <p class="text-lg text-white/70 max-w-3xl mx-auto">
-        Bastián Landskron se encuentra registrado y aprobado en el
-        <strong class="text-white/90">Registro y Evaluación Unificada de Facilitadores (REUF)</strong>
-        del Servicio Nacional de Capacitación y Empleo (SENCE) en Chile.
+        Comparto lo que aprendo en talleres, proyectos abiertos y conferencias de tecnología.
       </p>
     </div>
 
@@ -56,9 +54,44 @@
           <span class="hero-badge hero-badge--secondary">Full Stack (Python y Java)</span>
           <span class="hero-badge hero-badge--secondary">Desarrollo Front-End</span>
           <span class="hero-badge hero-badge--outline">UX/UI</span>
-          <span class="hero-badge hero-badge--outline">Hacking Ético y Ciberseguridad</span>
+          <span class="hero-badge hero-badge--outline">Ciberseguridad</span>
           <span class="hero-badge hero-badge--secondary">Ciencia de Datos</span>
         </div>
+      </div>
+
+      <div id="education">
+        <h3 class="text-2xl text-white mb-6">Mi formación académica</h3>
+        <a class="inline-flex mb-6" href="https://www.techtitute.com/">
+          <img class="institution-logo institution-logo--tech" src="{% static 'img/portfolio/tech-universidad.webp' %}"
+               alt="TECH Universidad" width="240" height="84" loading="lazy" decoding="async">
+        </a>
+        <div class="grid sm:grid-cols-2 gap-6 max-w-5xl mx-auto text-left">
+          {% for study in studies %}
+            <article class="mini-card">
+              <h4 class="text-white font-medium mb-1">{{ study }}</h4>
+              <p class="text-white/70 text-sm">TECH Universidad</p>
+              <p class="text-white/70 text-sm">En curso</p>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% include "landing/partials/_section-separator.html" %}
+
+      <div id="community">
+        <h3 class="text-2xl text-white mb-6">Comunidad y ponencias</h3>
+        <article class="mini-card max-w-5xl mx-auto text-left">
+          <h4 class="text-white font-medium mb-1">PyCon Chile 2026</h4>
+          <p class="text-white/70">El 14 de noviembre presenté «Construyendo un framework Python desde cero en la era de los agentes de IA».</p>
+          <div class="mt-4">
+            <a class="inline-flex items-center gap-2 text-white/70 text-sm" href="https://pythonchile.cl/">
+              <img class="institution-logo" src="{% static 'img/portfolio/python-chile.webp' %}"
+                   alt="" width="240" height="77" loading="lazy" decoding="async">
+              Organizado por Python Chile
+            </a>
+          </div>
+          <a class="btn-outline mt-6" href="https://pycon.cl/index.html">Ver el programa oficial</a>
+        </article>
       </div>
 
       <!-- FORMACIÓN BASADA EN -->
@@ -151,8 +184,8 @@
               <path d="M22 20v-12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="metric__n">+500</div>
-          <div class="metric__t">personas formadas</div>
+          <div class="metric__n">6</div>
+          <div class="metric__t">proyectos del ecosistema Kron</div>
         </div>
 
         <div class="metric">
@@ -162,8 +195,8 @@
               <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2"/>
             </svg>
           </div>
-          <div class="metric__n">+6</div>
-          <div class="metric__t">años de experiencia</div>
+          <div class="metric__n">1</div>
+          <div class="metric__t">framework Python independiente</div>
         </div>
 
         <div class="metric">
@@ -175,8 +208,8 @@
               <path d="M16.5 13c2 0 3.5-1.6 3.5-3.6 0-1.4-.7-2.6-1.8-3.2.1-.3.1-.7.1-1 0-1.7-1.3-3-3-3-1 0-2 .5-2.5 1.3-.7-.5-1.6-.8-2.5-.8-2.2 0-4 1.8-4 4 0 .4.1.9.2 1.3C5.5 8.7 5 9.8 5 11c0 2.2 1.8 4 4 4h7.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <div class="metric__n">+300</div>
-          <div class="metric__t">proyectos en GitHub</div>
+          <div class="metric__n">2</div>
+          <div class="metric__t">programas académicos en curso</div>
         </div>
 
         <div class="metric">
@@ -187,8 +220,8 @@
               <path d="M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="metric__n">+2900</div>
-          <div class="metric__t">horas de capacitación</div>
+          <div class="metric__n">2026</div>
+          <div class="metric__t">ponencia en PyCon Chile</div>
         </div>
 
         <div class="metric">
@@ -199,8 +232,8 @@
               <path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="metric__n">+1000</div>
-          <div class="metric__t">cursos y certificaciones</div>
+          <div class="metric__n">Chile</div>
+          <div class="metric__t">desarrollo open source</div>
         </div>
 
         <!-- set 2 (duplicado exacto para loop infinito real) -->
@@ -213,8 +246,8 @@
               <path d="M22 20v-12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="metric__n">+500</div>
-          <div class="metric__t">personas formadas</div>
+          <div class="metric__n">6</div>
+          <div class="metric__t">proyectos del ecosistema Kron</div>
         </div>
 
         <div class="metric" aria-hidden="true">
@@ -224,8 +257,8 @@
               <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2"/>
             </svg>
           </div>
-          <div class="metric__n">+6</div>
-          <div class="metric__t">años de experiencia</div>
+          <div class="metric__n">1</div>
+          <div class="metric__t">framework Python independiente</div>
         </div>
 
         <div class="metric" aria-hidden="true">
@@ -237,8 +270,8 @@
               <path d="M16.5 13c2 0 3.5-1.6 3.5-3.6 0-1.4-.7-2.6-1.8-3.2.1-.3.1-.7.1-1 0-1.7-1.3-3-3-3-1 0-2 .5-2.5 1.3-.7-.5-1.6-.8-2.5-.8-2.2 0-4 1.8-4 4 0 .4.1.9.2 1.3C5.5 8.7 5 9.8 5 11c0 2.2 1.8 4 4 4h7.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <div class="metric__n">+300</div>
-          <div class="metric__t">proyectos en GitHub</div>
+          <div class="metric__n">2</div>
+          <div class="metric__t">programas académicos en curso</div>
         </div>
 
         <div class="metric" aria-hidden="true">
@@ -249,8 +282,8 @@
               <path d="M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="metric__n">+2900</div>
-          <div class="metric__t">horas de capacitación</div>
+          <div class="metric__n">2026</div>
+          <div class="metric__t">ponencia en PyCon Chile</div>
         </div>
 
         <div class="metric" aria-hidden="true">
@@ -261,8 +294,8 @@
               <path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="metric__n">+1000</div>
-          <div class="metric__t">cursos y certificaciones</div>
+          <div class="metric__n">Chile</div>
+          <div class="metric__t">desarrollo open source</div>
         </div>
 
       </div>

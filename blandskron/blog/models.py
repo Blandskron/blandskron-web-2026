@@ -10,8 +10,11 @@ se agradece mantener los créditos originales.
 https://blandskron.com
 """
 
-from django.db import models
+from uuid import uuid4
+
 from django.contrib.auth.models import User
+from django.core.validators import validate_slug
+from django.db import models
 from django.utils.text import slugify
 
 class Tag(models.Model):
@@ -24,6 +27,12 @@ class Tag(models.Model):
 
     def __str__(self): return self.name
 
+class PostQuerySet(models.QuerySet):
+    def routable(self):
+        # Django's <slug:slug> converter only accepts nonempty ASCII slugs.
+        return self.exclude(models.Q(slug="") | models.Q(slug__regex=r"[^a-zA-Z0-9_-]"))
+
+
 class Post(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(unique=True, blank=True)
@@ -35,6 +44,7 @@ class Post(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     tags = models.ManyToManyField(Tag, blank=True)
+    objects = PostQuerySet.as_manager()
 
     class Meta:
         ordering = ['-created_at']
@@ -44,5 +54,8 @@ class Post(models.Model):
     def __str__(self): return self.title
 
     def save(self, *args, **kwargs):
-        if not self.slug: self.slug = slugify(self.title)
+        if not self.slug:
+            max_length = self._meta.get_field("slug").max_length
+            self.slug = slugify(self.title)[:max_length].rstrip("-_") or f"articulo-{uuid4().hex}"
+        validate_slug(self.slug)
         super().save(*args, **kwargs)

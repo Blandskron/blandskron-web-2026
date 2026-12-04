@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <main class="legal-page">
+    <article class="legal-page__content fade-up">
+      <p class="legal-page__eyebrow">{{ project.category }}</p>
+      <h1>{{ project.title }}</h1>
+      <p class="legal-page__updated">{{ project.status }}</p>
+      {% include "landing/partials/_section-separator.html" %}
+      <p class="text-lg text-white/80">{{ project.description }}</p>
+      <section>
+        <h2>Alcance</h2>
+        <p>{{ project.scope }}</p>
+      </section>
+      <section>
+        <h2>Tecnologías</h2>
+        <ul class="flex flex-wrap gap-2" role="list">
+          {% for technology in project.technologies %}
+            <li class="hero-badge hero-badge--secondary">{{ technology }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn-outline" href="{{ project.repository }}">Repositorio</a>
+        <a class="btn-outline" href="{{ project.documentation }}">Documentación</a>
+        {% if project.showcase %}<a class="btn-outline" href="{{ project.showcase }}">{{ project.showcase_label }}</a>{% endif %}
+        <a class="btn-outline" href="{% url 'landing:home' %}#projects">Volver a proyectos</a>
+      </div>
+    </article>
+  </main>
+  {% include "landing/partials/_section-separator.html" %}
+  {% include "landing/partials/_footerMini.html" %}
+{% endblock %}

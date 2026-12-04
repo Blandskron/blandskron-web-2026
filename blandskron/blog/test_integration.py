@@ -11,6 +11,7 @@ https://blandskron.com
 """
 
 from django.contrib.auth.models import User
+from django.forms import modelform_factory
 from django.test import TestCase
 from django.urls import reverse
 
@@ -73,6 +74,54 @@ class BlogFlowIntegrationTests(TestCase):
         self.assertTemplateUsed(response, "blog/detail.html")
         self.assertContains(response, self.security_post.title)
         self.assertContains(response, self.security_post.content)
+
+    def test_article_assets_load_only_in_post_details(self):
+        detail = self.client.get(reverse("blog:post_detail", args=[self.security_post.slug]))
+        assets = ("katex.min.css", "css/blog-code.css", "js/blog.js")
+        for asset in assets:
+            with self.subTest(asset=asset):
+                self.assertContains(detail, asset, count=1)
+
+        for route in ("landing:home", "blog:blog_list", "landing:privacy_policy"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route))
+                for asset in assets:
+                    self.assertNotContains(response, asset)
+
+    def test_admin_style_form_generates_routable_slugs_for_non_ascii_titles(self):
+        post_form = modelform_factory(Post, fields=["title", "slug", "author", "content"])
+
+        for title in ("…", "日本語", "…"):
+            with self.subTest(title=title):
+                form = post_form(data={
+                    "title": title,
+                    "slug": "",
+                    "author": self.author.pk,
+                    "content": "Contenido ficticio.",
+                })
+                self.assertTrue(form.is_valid(), form.errors)
+                post = form.save()
+                url = reverse("blog:post_detail", args=[post.slug])
+
+                self.assertContains(self.client.get(url), title)
+                self.assertContains(self.client.get(reverse("blog:blog_list")), url)
+                self.assertContains(self.client.get(reverse("sitemap_xml")), f"{url}</loc>")
+
+    def test_blog_and_sitemap_skip_unroutable_records_imported_directly(self):
+        Post.objects.bulk_create([
+            Post(title="Registro sin slug", slug="", author=self.author),
+            Post(title="Registro con slug inválido", slug="mal/slug", author=self.author),
+        ])
+
+        blog = self.client.get(reverse("blog:blog_list"))
+        self.assertNotContains(blog, "Registro sin slug")
+        self.assertNotContains(blog, "Registro con slug inválido")
+        self.assertContains(blog, self.security_post.title)
+
+        sitemap = self.client.get(reverse("sitemap_xml"))
+        valid_url = reverse("blog:post_detail", args=[self.security_post.slug])
+        self.assertContains(sitemap, f"{valid_url}</loc>")
+        self.assertNotContains(sitemap, "mal/slug")
 
     def test_unknown_post_is_handled_by_django_404(self):
         response = self.client.get(

@@ -1,0 +1,21 @@
+{% load static %}
+<article class="card-hover fade-up">
+  <div class="p-6 flex flex-col h-full">
+    <span class="hero-badge hero-badge--secondary">{{ project.category }}</span>
+    {% if featured %}
+      <h3 class="text-3xl font-bold text-white mt-6 mb-3">{{ project.title }}</h3>
+    {% else %}
+      <h4 class="text-xl font-bold text-white mt-6 mb-3">{{ project.title }}</h4>
+    {% endif %}
+    {% if project.image_alt %}
+      <img class="project-card__cover{% if featured %} project-card__cover--featured{% endif %}"
+           src="{% static 'img/portfolio/'|add:project.slug|add:'.webp' %}" alt="{{ project.image_alt }}"
+           width="768" height="432" loading="lazy" decoding="async">
+    {% endif %}
+    <p class="text-white/70 mb-4">{{ project.description }}</p>
+    <p class="text-sm text-white/70 mb-6">{{ project.status }}</p>
+    <div class="mt-auto">
+      <a class="btn-outline" href="{% url 'landing:project_detail' project.slug %}" aria-label="Ver ficha de {{ project.title }}">Ver ficha <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</article>

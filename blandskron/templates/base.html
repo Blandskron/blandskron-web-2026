@@ -1,11 +1,13 @@
 {% load static %}
 
 <!doctype html>
-<html lang="es">
+<html lang="es"{% if request.resolver_match.view_name == "landing:home" %} data-intro-page{% endif %}>
 <head>
   {% include "partials/_head.html" %}
+  {% if structured_data %}<script type="application/ld+json">{{ structured_data }}</script>{% endif %}
 </head>
 <body class="bg-[#0f0f0f] text-white overflow-x-hidden">
+  {% block introduction %}{% endblock %}
 
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
 

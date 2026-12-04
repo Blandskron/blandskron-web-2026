@@ -2,11 +2,18 @@
 (function () {
   "use strict";
 
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest("[data-scroll]");
-    if (!button) return;
+  if (document.documentElement.hasAttribute("data-intro-page")) {
+    // Apply smooth scrolling to navigation initiated from the landing.
+    document.addEventListener("click", function () {
+      document.documentElement.classList.add("landing-smooth-scroll");
+    }, { capture: true, once: true });
+  }
 
-    var target = document.getElementById(button.getAttribute("data-scroll"));
+  document.addEventListener("click", function (event) {
+    var trigger = event.target.closest("[data-scroll]");
+    if (!trigger) return;
+
+    var target = document.getElementById(trigger.getAttribute("data-scroll"));
     if (!target) return;
 
     var mobileMenu = document.getElementById("mobileMenu");
@@ -16,7 +23,9 @@
       mobileButton.setAttribute("aria-expanded", "false");
     }
 
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (trigger.matches("button")) {
+      target.scrollIntoView({ block: "start" });
+    }
   });
 
   var mobileButton = document.getElementById("mobileMenuBtn");
@@ -26,6 +35,13 @@
       var isHidden = mobileMenu.classList.contains("hidden");
       mobileMenu.classList.toggle("hidden");
       mobileButton.setAttribute("aria-expanded", String(isHidden));
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || mobileMenu.classList.contains("hidden")) return;
+      mobileMenu.classList.add("hidden");
+      mobileButton.setAttribute("aria-expanded", "false");
+      mobileButton.focus();
     });
 
     window.addEventListener("resize", function () {
@@ -77,6 +93,29 @@
       window.setTimeout(function () {
         revealElements.forEach(reveal);
       }, 1500);
+    }
+  }
+
+  var footerNavigation = document.querySelector(".footer-pill");
+  if (footerNavigation && "IntersectionObserver" in window) {
+    var footerMotion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    var footerObserver = new IntersectionObserver(function (entries, observer) {
+      entries.forEach(function (entry) {
+        if (entry.target === footerNavigation) {
+          document.documentElement.classList.toggle("footer-nav-visible", entry.isIntersecting);
+          return;
+        }
+        if (!entry.isIntersecting) return;
+        if (footerMotion.matches) entry.target.src = entry.target.dataset.footerAnimation;
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.5 });
+
+    footerObserver.observe(footerNavigation);
+    if (footerMotion.matches) {
+      footerNavigation.querySelectorAll("[data-footer-animation]").forEach(function (icon) {
+        footerObserver.observe(icon);
+      });
     }
   }
 }());

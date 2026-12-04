@@ -16,7 +16,7 @@ from django.shortcuts import get_object_or_404, render
 from .models import Post, Tag
 
 def blog_list(request):
-    posts = Post.objects.all()
+    posts = Post.objects.routable()
     query = request.GET.get("q")
     if query:
         posts = posts.filter(Q(title__icontains=query) | Q(content__icontains=query))

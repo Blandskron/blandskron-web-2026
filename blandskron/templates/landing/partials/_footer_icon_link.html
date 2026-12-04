@@ -1,0 +1,11 @@
+{% load static %}
+{% with icon_path="img/footer/"|add:icon %}
+  <a href="{% url 'landing:home' %}#{{ fragment }}" class="footer-pill__item">
+    <picture class="footer-pill__ico" aria-hidden="true">
+      <source media="(prefers-reduced-motion: reduce)" srcset="{% static icon_path|add:'.png' %}">
+      <img class="footer-pill__gif" src="{% static icon_path|add:'.png' %}"
+           data-footer-animation="{% static icon_path|add:'.gif' %}" width="34" height="34" alt="">
+    </picture>
+    <span class="footer-pill__label">{{ label }}</span>
+  </a>
+{% endwith %}

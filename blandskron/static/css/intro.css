@@ -1,0 +1,90 @@
+html:is(.intro-loading, .intro-active) {
+  overflow: hidden;
+  background: #0f0f0f;
+}
+
+:is(.intro-loading, .intro-active) body > :not(.site-intro) {
+  visibility: hidden;
+}
+
+.site-intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1101;
+  place-items: center;
+  background: #0f0f0f;
+}
+
+:is(.intro-active, .intro-leaving) .site-intro:not([hidden]) {
+  display: grid;
+}
+
+.intro-leaving .site-intro {
+  animation: intro-exit 200ms ease-out both;
+}
+
+.site-intro__logo {
+  width: min(68vw, 27rem);
+  aspect-ratio: 2531 / 524;
+}
+
+.site-intro__still {
+  display: none;
+  width: 100%;
+  height: auto;
+}
+
+.site-intro__mask {
+  width: 100%;
+  height: 100%;
+  mask: url("../img/logo.png") center / contain no-repeat;
+  background: #55446e;
+  position: relative;
+  overflow: hidden;
+}
+
+.site-intro__tide {
+  position: absolute;
+  inset: 0;
+  animation: intro-rise var(--intro-hold) cubic-bezier(.38,.07,.48,1) both;
+}
+
+.site-intro__wave {
+  position: absolute;
+  top: -10%;
+  left: 0;
+  width: 200%;
+  height: 150%;
+  background: linear-gradient(165deg, #ede9fe, #a78bfa 44%, #8b5cf6 74%);
+  mask: url("../img/intro-wave.svg") left top / 25% 100% repeat-x;
+  animation: intro-drift 2.9s linear infinite;
+}
+
+.site-intro__wave--back {
+  top: -15%;
+  height: 132%;
+  mask-size: 50% 100%;
+  opacity: .62;
+  background: linear-gradient(#c4b5fd, #8b5cf6 65%);
+  animation: intro-drift 4.6s linear -.9s infinite reverse;
+}
+
+@keyframes intro-rise {
+  from { transform: translateY(101%); }
+  to { transform: translateY(-15%); }
+}
+
+@keyframes intro-drift {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes intro-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-intro__mask { display: none; }
+  .site-intro__still { display: block; }
+}

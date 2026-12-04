@@ -1,5 +1,6 @@
 """Vistas públicas de la landing y páginas legales."""
 
+import json
 import logging
 import smtplib
 
@@ -9,11 +10,31 @@ from django.core.mail import EmailMultiAlternatives
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.safestring import mark_safe
+
+from blog.models import Post
 
 from .forms import ContactForm
+from .portfolio import AGNARA, KRON_PROJECTS, PROJECTS, STUDIES
 from .services import save_contact_message
 
 logger = logging.getLogger(__name__)
+SITE_URL = "https://www.blandskron.com"
+
+PERSON = {
+    "@type": "Person",
+    "@id": f"{SITE_URL}/#bastian-landskron",
+    "name": "Bastián Landskron",
+    "jobTitle": "Software Engineer",
+    "url": f"{SITE_URL}/",
+    "sameAs": ["https://github.com/Blandskron", "https://www.linkedin.com/in/blandskron/"],
+}
+
+
+def _structured_data(content):
+    # A literal '<' could close the JSON-LD script even inside a JSON string.
+    return mark_safe(json.dumps({"@context": "https://schema.org", **content}).replace("<", "\\u003C"))
 
 
 def _send_contact_emails(*, name: str, email: str, message_text: str) -> None:
@@ -23,7 +44,7 @@ def _send_contact_emails(*, name: str, email: str, message_text: str) -> None:
     text_body = render_to_string("landing/emails/contact_ack.txt", context)
 
     user_message = EmailMultiAlternatives(
-        subject=f"{settings.EMAIL_SUBJECT_PREFIX}Recibimos tu mensaje",
+        subject=f"{settings.EMAIL_SUBJECT_PREFIX}Recibí tu mensaje",
         body=text_body,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[email],
@@ -70,7 +91,7 @@ def home(request):
 
         try:
             _send_contact_emails(name=name, email=email, message_text=message_text)
-            messages.success(request, "¡Gracias por tu mensaje! Te contactaremos pronto.")
+            messages.success(request, "Gracias por tu mensaje. Te responderé por correo.")
         except (OSError, RuntimeError, smtplib.SMTPException):
             logger.exception(
                 "ERROR SMTP enviando correos de contacto (contact_message_id=%s)",
@@ -78,14 +99,42 @@ def home(request):
             )
             messages.warning(
                 request,
-                "Recibimos tu mensaje, pero no pudimos enviar el correo automático. Te contactaremos igual.",
+                "Recibí tu mensaje. El acuse automático no pudo enviarse.",
             )
         return redirect("landing:home")
 
     return render(request, "landing/index.html", {
         "form": ContactForm(),
-        "page_title": "Blandskron | Ciberseguridad, DevOps y Desarrollo de Software",
-        "page_description": "Blandskron impulsa la transformación digital de empresas en Chile y LATAM con ciberseguridad, DevOps y desarrollo de software.",
+        "page_title": "Bastián Landskron | Software Engineering, IA y Open Source",
+        "page_description": "Diseño software, integro inteligencia artificial y desarrollo proyectos open source desde Chile.",
+        "og_type": "profile",
+        "featured_project": AGNARA,
+        "kron_projects": KRON_PROJECTS,
+        "studies": STUDIES,
+        "structured_data": _structured_data({
+            "@type": "ProfilePage",
+            "url": f"{SITE_URL}/",
+            "mainEntity": PERSON,
+        }),
+    })
+
+
+def project_detail(request, slug):
+    project = PROJECTS.get(slug)
+    if project is None:
+        raise Http404
+
+    return render(request, "landing/project.html", {
+        "project": project,
+        "page_title": f"{project.title} | Blandskron",
+        "page_description": project.description,
+        "structured_data": _structured_data({
+            "@type": "SoftwareSourceCode",
+            "name": project.title,
+            "description": project.description,
+            "codeRepository": project.repository,
+            "author": PERSON,
+        }),
     })
 
 
@@ -118,12 +167,12 @@ def accessibility(request):
 
 
 CAPABILITY_PAGES = {
-    "desarrollo-de-software": ("Desarrollo de software", "Construcción de aplicaciones web, APIs y sistemas internos mantenibles.", "Django, FastAPI, Python, Node.js y Docker."),
-    "inteligencia-artificial": ("Inteligencia artificial", "Agentes, RAG y automatización documental con contexto y controles.", "OpenAI, Anthropic, RAG, MCP y agentes."),
-    "automatizacion": ("Automatización empresarial", "Integración de procesos y herramientas para reducir tareas repetitivas.", "APIs, workflows, ERP, CRM y eventos."),
-    "ciberseguridad": ("Ciberseguridad", "Controles y prácticas para reducir exposición y aumentar resiliencia.", "Hardening, secure SDLC, monitoreo y controles."),
-    "formacion": ("Formación técnica", "Transferencia de conocimiento mediante talleres, laboratorios y programas prácticos.", "Python, arquitectura, DevOps y seguridad."),
-    "investigacion": ("Investigación y desarrollo", "Exploración de tecnologías emergentes convertidas en prototipos útiles.", "IA aplicada, Open Source y prototipado."),
+    "desarrollo-de-software": ("Desarrollo de software", "Construyo aplicaciones web, APIs y sistemas mantenibles con contratos claros.", "Django, FastAPI, Python, Node.js y Docker."),
+    "inteligencia-artificial": ("Inteligencia artificial", "Integro agentes y recuperación documental con contexto, evaluación y controles.", "RAG, MCP y agentes."),
+    "automatizacion": ("Automatización de sistemas", "Conecto procesos y herramientas para reducir tareas repetitivas.", "APIs, flujos de trabajo y eventos."),
+    "ciberseguridad": ("Ciberseguridad", "Aplico prácticas de desarrollo seguro y reviso controles defensivos para reducir la exposición.", "Hardening, ciclo de desarrollo seguro y monitoreo."),
+    "formacion": ("Formación técnica", "Facilito el aprendizaje mediante talleres, laboratorios y proyectos prácticos.", "Python, arquitectura, DevOps y seguridad."),
+    "investigacion": ("Investigación y desarrollo", "Exploro tecnologías emergentes y pongo sus posibilidades a prueba mediante prototipos.", "IA aplicada, código abierto y prototipado."),
 }
 
 
@@ -174,6 +223,14 @@ def sitemap_xml(request):
         f"https://www.blandskron.com/capacidades/{slug}"
         for slug in CAPABILITY_PAGES
     )
+    urls.extend(
+        f"{SITE_URL}{reverse('landing:project_detail', args=[slug])}"
+        for slug in PROJECTS
+    )
+    urls.extend(
+        f"{SITE_URL}{reverse('blog:post_detail', args=[slug])}"
+        for slug in Post.objects.routable().values_list("slug", flat=True)
+    )
     body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
     body += "".join(f"<url><loc>{url}</loc></url>" for url in urls)
     body += "</urlset>"
@@ -201,12 +258,13 @@ Sitemap: https://www.blandskron.com/sitemap.xml
 def llm_txt(request):
     content = """# Blandskron
 
-> Sitio corporativo de Blandskron sobre tecnología, formación, innovación, desarrollo de software, DevOps y ciberseguridad.
+> Soy Bastián Landskron. Diseño software, integro inteligencia artificial y desarrollo proyectos de código abierto desde Chile.
 
 ## Sitio
 
 - [Inicio](https://www.blandskron.com/)
 - [Blog](https://www.blandskron.com/blog/)
+- [Agnara](https://www.blandskron.com/proyectos/agnara/)
 - [Términos y condiciones](https://www.blandskron.com/terminos-y-condiciones)
 - [Política de privacidad](https://www.blandskron.com/politica-de-privacidad)
 - [Política de cookies](https://www.blandskron.com/politica-de-cookies)

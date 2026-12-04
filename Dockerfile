@@ -17,7 +17,7 @@ RUN apt-get update \
 # 1. Copiamos el archivo de requerimientos desde la subcarpeta blandskron
 COPY blandskron/requirements.txt /app/requirements.txt
 
-# 2. Instalamos dependencias (Django 6.0.1 y las versiones específicas que me pasaste)
+# 2. Instalamos las dependencias fijadas en requirements.txt
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r /app/requirements.txt
 

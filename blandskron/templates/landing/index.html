@@ -13,6 +13,21 @@ Blandskron impulsa la transformación digital de empresas en Chile y LATAM con c
 Socios estratégicos en transformación digital: ciberseguridad, DevOps y arquitectura de software para soluciones seguras, escalables y modernas.
 {% endblock %}
 
+{% block introduction %}
+  {% load static %}
+  <div class="site-intro" hidden aria-hidden="true">
+    <div class="site-intro__logo">
+      <img class="site-intro__still" src="{% static 'img/logo.png' %}" width="2531" height="524" alt="">
+      <div class="site-intro__mask">
+        <div class="site-intro__tide">
+          <span class="site-intro__wave site-intro__wave--back"></span>
+          <span class="site-intro__wave"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
 {% block content %}
   {% include "landing/partials/_floating.html" %}
   {% include "landing/partials/_hero.html" %}
@@ -23,6 +38,8 @@ Socios estratégicos en transformación digital: ciberseguridad, DevOps y arquit
   {% include "landing/partials/_why.html" %}
   {% include "landing/partials/_section-separator.html" %}
   {% include "landing/partials/_partners.html" %}
+  {% include "landing/partials/_section-separator.html" %}
+  {% include "landing/partials/_projects.html" %}
   {% include "landing/partials/_section-separator.html" %}
   {% include "landing/partials/_contact.html" %}
   {% include "landing/partials/_section-separator.html" %}

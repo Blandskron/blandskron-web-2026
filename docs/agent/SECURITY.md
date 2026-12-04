@@ -1,19 +1,7 @@
 # Seguridad
 
-## Secretos y datos sensibles
+El contacto procesa nombre, correo y mensaje, los guarda en SQLite y usa SMTP para el acuse y la notificación interna. Durante pruebas y diagnósticos, usa datos sintéticos y correo simulado. Mantén bases, respaldos, credenciales y configuración local fuera de los artefactos públicos.
 
-`.env` está ignorado por Git y contiene configuración sensible. Nunca lo copies a documentación, logs, issues o commits. Usa `example.env` como referencia, pero reemplaza todos sus valores de ejemplo antes de usarlo.
+Para staging o producción, valida el arranque y las cabeceras con la configuración prevista, con debug desactivado y el host y los secretos definidos para ese entorno. Django desactiva debug por defecto y exige una clave explícita al arrancar con debug desactivado. [Configuración efectiva](CONFIG.md) · [Middleware CSP](../../blandskron/blandskron/security.py)
 
-La aplicación recibe mensajes de contacto y los guarda en SQLite; después envía un acuse al usuario y una notificación interna por SMTP. Trata nombre, correo y mensaje como datos personales.
-
-## Configuración peligrosa detectada
-
-`settings.py` tiene una clave Django fallback para desarrollo y activa `DEBUG` si no se configura la variable correspondiente. No uses esos defaults en producción. Configura `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False` y `DJANGO_ALLOWED_HOSTS` explícitamente.
-
-El entrypoint puede crear un superusuario si recibe `DJANGO_SUPERUSER_USERNAME` y `DJANGO_SUPERUSER_PASSWORD`. No documentes ni compartas esos valores.
-
-## Límites operativos
-
-No cambies rutas administrativas, SMTP, persistencia Docker o configuración productiva sin revisar el impacto. No presentes datos reales de la base de datos durante diagnósticos.
-
-> Pendiente de confirmar: política de retención y borrado de mensajes de contacto, controles de acceso al panel y gestión de copias de seguridad.
+Antes del lanzamiento, verifica la política CSP efectiva y qué datos reciben las integraciones de analítica. Quedan por confirmar consentimiento y retención de analítica, retención y borrado de mensajes, controles del panel y política de copias. Para límites de intervención y publicación, consulta [Permisos](PERMISSIONS.md).

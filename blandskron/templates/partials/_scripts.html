@@ -1,5 +1,6 @@
 {% load static %}
 <script defer src="{% static 'js/site.js' %}"></script>
 <script defer src="{% static 'js/analytics.js' %}"></script>
-<script defer src="{% static 'js/blog.js' %}"></script>
-<script defer src="{% static 'js/schema.js' %}"></script>
+{% if request.resolver_match.view_name == "blog:post_detail" %}
+  <script defer src="{% static 'js/blog.js' %}"></script>
+{% endif %}

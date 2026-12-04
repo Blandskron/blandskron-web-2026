@@ -136,11 +136,19 @@ class PublicTextAndLegalRouteTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, marker)
 
-    def test_legacy_privacy_route_remains_available(self):
-        response = self.client.get(reverse("landing:privacy_policy_legacy"))
+    def test_legacy_privacy_route_redirects_to_the_only_canonical_url(self):
+        legacy = reverse("landing:privacy_policy_legacy")
+        target = reverse("landing:privacy_policy")
+        canonical = f"https://www.blandskron.com{target}"
 
-        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(self.client.get(legacy), target, status_code=301)
+        response = self.client.get(target)
         self.assertContains(response, "Política de privacidad")
+        self.assertContains(response, f'<link rel="canonical" href="{canonical}">', html=True)
+
+        sitemap = self.client.get(reverse("sitemap_xml"))
+        self.assertContains(sitemap, f"<loc>{canonical}</loc>", count=1)
+        self.assertNotContains(sitemap, f"<loc>https://www.blandskron.com{legacy}</loc>")
 
     def test_robots_and_llm_files_are_public_text(self):
         robots = self.client.get(reverse("robots_txt"))

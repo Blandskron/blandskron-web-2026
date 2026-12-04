@@ -129,7 +129,7 @@
           <li>Desarrollo de Software</li>
           <li>Inteligencia Artificial</li>
           <li>Ciberseguridad</li>
-          <li>Formación SENCE</li>
+          <li>Formación profesional</li>
         </ul>
       </div>
 
@@ -231,34 +231,7 @@
 
     <!-- Footer pill (como la imagen) -->
     <div class="mt-20 flex justify-center">
-      <nav class="footer-pill" aria-label="Navegación footer">
-
-        <a href="#projects" class="footer-pill__item">
-          <span class="footer-pill__ico">
-            <img src="{% static 'img/cohete.gif' %}" alt="Cohete" class="footer-pill__gif" />
-          </span>
-          <span class="footer-pill__label">Proyectos</span>
-        </a>
-
-        <span class="footer-pill__divider" aria-hidden="true"></span>
-
-        <a href="#experience" class="footer-pill__item">
-          <span class="footer-pill__ico">
-            <img src="{% static 'img/escritorio.gif' %}" alt="Cohete" class="footer-pill__gif" />
-          </span>
-          <span class="footer-pill__label">Experiencia</span>
-        </a>
-
-        <span class="footer-pill__divider" aria-hidden="true"></span>
-
-        <a href="#education" class="footer-pill__item">
-          <span class="footer-pill__ico">
-            <img src="{% static 'img/edu.gif' %}" alt="Cohete" class="footer-pill__gif" />
-          </span>
-          <span class="footer-pill__label">Educación</span>
-        </a>
-
-      </nav>
+      {% include "landing/partials/_footer_navigation.html" %}
     </div>
 
     <div class="mt-10 flex justify-center items-center text-white/60 text-sm">
