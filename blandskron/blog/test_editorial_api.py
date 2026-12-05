@@ -131,6 +131,42 @@ class EditorialApiTests(TestCase):
         self.assertEqual(self.client.get(issue, secure=True).status_code, 403)
         self.assertEqual(self.client.post(issue, {"ttl_hours": 24}, secure=True).status_code, 403)
         self.assertEqual(self.client.get(reverse("admin:blog_editorialagentcredential_changelist"), secure=True).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin:blog_editorialagentcredential_add"), secure=True).status_code, 403)
+
+    def test_superadmin_can_issue_and_revoke_from_credentials_when_service_is_disabled(self):
+        self.assertFalse(self.superuser.user_permissions.exists())
+        self.assertFalse(self.superuser.groups.exists())
+        panel = Client(enforce_csrf_checks=True)
+        panel.force_login(self.superuser)
+        credentials = reverse("admin:blog_editorialagentcredential_changelist")
+        issue = reverse("admin:blog_editorialagentcredential_add")
+        with self.settings(EDITORIAL_AGENT_STAGING_ENABLED=False, EDITORIAL_AGENT_PRODUCTION_ENABLED=False):
+            self.assertContains(panel.get(reverse("admin:index"), secure=True), credentials)
+            self.assertContains(panel.get(credentials, secure=True), issue)
+            self.assertContains(panel.get(issue, secure=True), "La conexión editorial está desactivada")
+            issued = panel.post(issue, {"agent": self.agent.pk, "ttl_hours": 1}, secure=True,
+                                headers=csrf_headers(panel, issue))
+            self.assertContains(issued, 'id="editorial-token"')
+            token = re.search(r'id="editorial-token"[^>]*>(bk_stg_[A-Za-z0-9_-]+)</textarea>', issued.content.decode()).group(1)
+            credential = EditorialAgentCredential.objects.filter(agent=self.agent).latest("issued_at")
+            self.assertEqual(self.post_draft(token).status_code, 401)
+            revoked = panel.post(credentials, {
+                "action": "revoke_selected", "_selected_action": str(credential.pk), "index": "0",
+            }, secure=True, headers=csrf_headers(panel, credentials))
+            self.assertEqual(revoked.status_code, 302)
+            credential.refresh_from_db()
+            self.assertIsNotNone(credential.revoked_at)
+        self.assertEqual(self.post_draft(token).status_code, 401)
+
+    @override_settings(EDITORIAL_AGENT_STAGING_ENABLED=False, EDITORIAL_AGENT_AUDIENCE="")
+    def test_panel_reports_missing_audience_as_configuration(self):
+        self.client.force_login(self.superuser)
+        issue = reverse("admin:blog_editorialagentcredential_add")
+        self.assertContains(self.client.get(issue, secure=True), "EDITORIAL_AGENT_AUDIENCE")
+        before = EditorialAgentCredential.objects.count()
+        response = self.client.post(issue, {"agent": self.agent.pk, "ttl_hours": 1}, secure=True)
+        self.assertContains(response, "Configura EDITORIAL_AGENT_AUDIENCE para emitir claves.")
+        self.assertEqual(EditorialAgentCredential.objects.count(), before)
 
     def test_authentication_and_object_scope(self):
         created = self.post_draft()

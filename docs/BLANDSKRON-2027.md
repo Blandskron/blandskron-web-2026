@@ -10,7 +10,7 @@ Los criterios que prevalecen en todos los ciclos son:
 2. **Reutilizar el separador original.** Toda sección nueva que necesite una división visual usa el parcial existente, con su isotipo, líneas, color y espaciado. Los separadores actuales conservan su posición. [Separador del sitio](../blandskron/templates/landing/partials/_section-separator.html)
 3. **Mostrar primero el logo animado.** En una entrada directa a la portada o una recarga completa, una pantalla opaca muestra únicamente el logo centrado y un efecto de mar dentro de él. La landing empieza a revelarse después de siete segundos. El contrato y sus excepciones están en [Entrada a la landing](#entrada-a-la-landing).
 4. **Extender por composición.** Proyectos, formación, comunidad y credenciales usan la jerarquía y los componentes existentes. El tema claro, previsto para la versión final, usa los mismos componentes y geometría, con valores propios para color, superficie y contraste.
-5. **Mantener los contratos.** Las rutas, anclas históricas, contenido editorial, formulario y canales existentes se prueban en cada ciclo que los afecte. La implementación sigue en el monolito Django. [Decisión arquitectónica](architecture/ADR-001-monolito-django.md) · [Datos y rutas](agent/DATA_SCHEMA.md)
+5. **Mantener los contratos.** Las rutas, anclas históricas, contenido editorial, formulario y canales existentes se prueban en cada ciclo que los afecte. La implementación sigue en el monolito Django. [Arquitectura editorial](BLANDSKRON-2027-EDITORIAL.md#2-alternativas-y-decisiones-arquitectónicas) · [Datos y rutas](agent/DATA_SCHEMA.md)
 
 ### Estado de partida
 

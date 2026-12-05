@@ -6,14 +6,12 @@ services:
     image: blandskron/portafolioweb:latest
     # Carga automática de todas tus variables (Email, Secret Key, etc.)
     env_file:
-      - .env
+      - blandskron/.env
     
     ports:
       - "8000:8000"
     
     environment:
-      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
-      - DJANGO_SECURE_SSL_REDIRECT=${DJANGO_SECURE_SSL_REDIRECT:-False}
       - DJANGO_DB_PATH=/data/db.sqlite3
     
     volumes:

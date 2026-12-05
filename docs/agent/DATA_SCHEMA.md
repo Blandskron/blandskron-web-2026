@@ -14,7 +14,7 @@ Las migraciones nuevas deben preservar los datos existentes. Para corregir model
 
 ## Almacenamiento editorial privado
 
-Los servicios de borrador guardan `EditorialArticle` y sus `ArticleRevision` en tablas privadas. Cada artículo editorial tiene un UUID estable, un principal propietario, un autor responsable y el número de revisión de trabajo. Las revisiones guardan el Markdown y los metadatos del contrato con versión, actor y fecha. Una edición efectiva añade una revisión. `DraftMutation` registra durante la ventana de idempotencia de 24 horas la huella de la solicitud y el resultado. El estado, la propiedad y la revisión esperada se verifican antes de escribir. [Servicios](../../blandskron/blog/drafts.py) · [Contrato de borradores](../editorial/CICLO-1-CONTRATO-BORRADORES.md)
+Los servicios de borrador guardan `EditorialArticle` y sus `ArticleRevision` en tablas privadas. Cada artículo editorial tiene un UUID estable, un principal propietario, un autor responsable y el número de revisión de trabajo. Las revisiones guardan el Markdown y los metadatos del contrato con versión, actor y fecha. Una edición efectiva añade una revisión. `DraftMutation` registra durante la ventana de idempotencia de 24 horas la huella de la solicitud y el resultado. El estado, la propiedad y la revisión esperada se verifican antes de escribir. [Servicios](../../blandskron/blog/drafts.py) · [Contrato de staging](../editorial/CONTRATO-STAGING.md)
 
 El listado, la búsqueda, el detalle y el sitemap leen `Post`. Un slug propuesto en un borrador sigue privado aunque coincida con uno público. La migración `0005` copia una revisión inicial de cada `Post` existente y enlaza su proyección original. Preserva sus IDs, slugs, etiquetas y fechas. Identifica los registros históricos sin slug válido y registra su revisión sin marcarla como publicada. Los artículos históricos se siguen administrando desde **Artículos**. [Migración de datos](../../blandskron/blog/migrations/0005_snapshot_legacy_posts.py)
 
@@ -38,6 +38,17 @@ En **Artículos editoriales**, solo el superadministrador puede editar, aprobar,
 Fuente de verdad. [Rutas del sitio](../../blandskron/blandskron/urls.py) · [Landing](../../blandskron/landing/urls.py) · [Blog](../../blandskron/blog/urls.py)
 
 Los enlaces web externos abren una pestaña nueva con `noopener noreferrer`. Enlaces a Blandskron con o sin `www`, al host actual, rutas relativas y anclas abren en la misma pestaña. Los enlaces de correo y teléfono conservan su comportamiento nativo.
+
+## Organización de templates
+
+- `templates/base.html`: layout global.
+- `templates/partials/`: head y scripts compartidos.
+- `templates/landing/`: landing, legales, capacidades y partials visuales.
+- `templates/blog/`: listado y detalle editorial.
+- `templates/errors/`: respuestas 403, 404, 500 y 503.
+- `templates/errors/offline.html`: pantalla independiente para pérdida de conexión.
+
+`templates/landing/base.html` se conserva como compatibilidad para templates antiguos; el layout activo es `templates/base.html`.
 
 ## Contrato previsto para credenciales
 

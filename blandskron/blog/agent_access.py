@@ -35,16 +35,24 @@ class DraftAccess:
     ever_published: bool
 
 
+def editorial_service_enabled() -> bool:
+    return bool(settings.EDITORIAL_AGENT_AUDIENCE) and (
+        settings.EDITORIAL_AGENT_STAGING_ENABLED or settings.EDITORIAL_AGENT_PRODUCTION_ENABLED
+    )
+
+
 def staging_audience() -> str:
-    if not (settings.EDITORIAL_AGENT_STAGING_ENABLED or settings.EDITORIAL_AGENT_PRODUCTION_ENABLED) or not settings.EDITORIAL_AGENT_AUDIENCE:
+    if not editorial_service_enabled():
         raise AgentAccessDenied(401, "invalid_token")
     return settings.EDITORIAL_AGENT_AUDIENCE
 
 
 def issue_staging_credential(
-    agent: EditorialAgent, ttl_hours: int
+    agent: EditorialAgent, ttl_hours: int, *, allow_disabled: bool = False,
 ) -> tuple[EditorialAgentCredential, str]:
-    audience = staging_audience()
+    audience = settings.EDITORIAL_AGENT_AUDIENCE if allow_disabled else staging_audience()
+    if not audience:
+        raise AgentAccessDenied(401, "invalid_token")
     if not 1 <= ttl_hours <= MAX_CREDENTIAL_HOURS:
         raise ValueError("Credential lifetime is outside the staging limit.")
     if not agent.is_active or not agent.author.is_active:

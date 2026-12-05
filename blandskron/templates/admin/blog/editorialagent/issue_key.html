@@ -1,7 +1,12 @@
 {% extends "admin/base_site.html" %}
 
 {% block content %}
-  <p>Agente <strong>{{ agent.label }}</strong> · Autor responsable <strong>{{ agent.author }}</strong></p>
+  {% if agent %}<p>Agente <strong>{{ agent.label }}</strong> · Autor responsable <strong>{{ agent.author }}</strong></p>{% endif %}
+  {% if not audience_configured %}
+    <p>Configura <code>EDITORIAL_AGENT_AUDIENCE</code> para emitir claves en este entorno.</p>
+  {% elif not service_enabled %}
+    <p>La conexión editorial está desactivada en este entorno. Las claves se podrán usar cuando se habilite.</p>
+  {% endif %}
   {% if token %}
     <p>Esta es la única vez que se muestra la clave. Cópiala y entrégala al agente por un canal seguro.</p>
     <p><label for="editorial-token">Clave API</label></p>
@@ -12,10 +17,11 @@
     <p>Comparte la clave mediante el almacén de credenciales del agente. El sitio publica la <a href="{% url 'editorial_manifest' %}">guía de conexión y escritura</a>.</p>
   {% else %}
     <p>La clave permite crear, leer y editar los borradores propios del agente.</p>
+    {% if not agent %}<p>Si hace falta, <a href="{% url 'admin:blog_editorialagent_add' %}">crea un agente editorial</a>.</p>{% endif %}
     <form method="post">
       {% csrf_token %}
       {{ form.as_p }}
-      <div class="submit-row"><input type="submit" value="Emitir clave API"></div>
+      {% if audience_configured %}<div class="submit-row"><input type="submit" value="Emitir clave API"></div>{% endif %}
     </form>
   {% endif %}
 {% endblock %}

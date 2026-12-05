@@ -24,10 +24,11 @@ from django.utils.html import format_html
 from .agent_access import (
     MAX_CREDENTIAL_HOURS,
     AgentAccessDenied,
+    editorial_service_enabled,
     issue_staging_credential,
-    revoke_staging_credentials,
 )
 from .editorial_admin import EditorialArticleAdmin
+from .editorial_workflow import can_manage_editorial
 from .models import Category, EditorialAgent, EditorialAgentCredential, EditorialArticle, Post, Tag
 
 
@@ -76,42 +77,78 @@ class LegacyPostAdmin(admin.ModelAdmin):
         return HttpResponseRedirect(reverse("admin:blog_editorialarticle_change", args=[article.pk]))
 
 
-class StagingSuperuserAdmin(admin.ModelAdmin):
-    def _can_manage(self, request):
-        return (
-            (settings.EDITORIAL_AGENT_STAGING_ENABLED or settings.EDITORIAL_AGENT_PRODUCTION_ENABLED)
-            and bool(settings.EDITORIAL_AGENT_AUDIENCE)
-            and request.user.is_active
-            and request.user.is_superuser
-        )
-
+class EditorialSuperuserAdmin(admin.ModelAdmin):
     def has_module_permission(self, request):
-        return self._can_manage(request)
+        return can_manage_editorial(request.user)
 
     def has_view_permission(self, request, obj=None):
-        return self._can_manage(request)
+        return can_manage_editorial(request.user)
 
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def issue_credential_view(self, request, *, agent=None):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        if request.method not in ("GET", "POST"):
+            return HttpResponseNotAllowed(["GET", "POST"])
+        form = IssueCredentialForm(request.POST if request.method == "POST" else None, agent=agent)
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Emitir clave API editorial",
+            "opts": self.model._meta,
+            "agent": agent,
+            "form": form,
+            "audience_configured": bool(settings.EDITORIAL_AGENT_AUDIENCE),
+            "service_enabled": editorial_service_enabled(),
+        }
+        if request.method == "POST" and form.is_valid():
+            agent = agent or form.cleaned_data["agent"]
+            try:
+                with transaction.atomic():
+                    credential, token = issue_staging_credential(
+                        agent, form.cleaned_data["ttl_hours"], allow_disabled=True,
+                    )
+                    self.log_addition(request, credential, f"Emitió la clave editorial {credential.pk}.")
+            except AgentAccessDenied as denied:
+                message = (
+                    "Configura EDITORIAL_AGENT_AUDIENCE para emitir claves."
+                    if denied.status == 401 else "El agente o el autor responsable está inactivo."
+                )
+                form.add_error(None, message)
+            else:
+                context.update(agent=agent, credential=credential, token=token)
+        response = TemplateResponse(request, "admin/blog/editorialagent/issue_key.html", context)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
 
 class IssueCredentialForm(forms.Form):
+    agent = forms.ModelChoiceField(
+        label="Agente editorial",
+        queryset=EditorialAgent.objects.filter(is_active=True, author__is_active=True).order_by("label"),
+    )
     ttl_hours = forms.IntegerField(
         label="Vigencia en horas", min_value=1, max_value=MAX_CREDENTIAL_HOURS, initial=24,
     )
 
+    def __init__(self, *args, agent=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if agent is not None:
+            del self.fields["agent"]
+
 
 @admin.register(EditorialAgent)
-class EditorialAgentAdmin(StagingSuperuserAdmin):
+class EditorialAgentAdmin(EditorialSuperuserAdmin):
     fields = ("label", "author", "is_active", "issue_key_link")
     list_display = ("label", "author", "is_active", "issue_key_link")
     list_select_related = ("author",)
 
     def has_add_permission(self, request):
-        return self._can_manage(request)
+        return can_manage_editorial(request.user)
 
     def has_change_permission(self, request, obj=None):
-        return self._can_manage(request)
+        return can_manage_editorial(request.user)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "author":
@@ -141,56 +178,37 @@ class EditorialAgentAdmin(StagingSuperuserAdmin):
         ]
 
     def issue_key(self, request, object_id):
-        if not self._can_manage(request):
+        if not self.has_view_permission(request):
             raise PermissionDenied
-        if request.method not in ("GET", "POST"):
-            return HttpResponseNotAllowed(["GET", "POST"])
         agent = self.get_object(request, str(object_id))
         if agent is None:
             raise Http404
-        form = IssueCredentialForm(request.POST if request.method == "POST" else None)
-        context = {
-            **self.admin_site.each_context(request),
-            "title": "Emitir clave API editorial",
-            "opts": self.model._meta,
-            "agent": agent,
-            "form": form,
-        }
-        if request.method == "POST" and form.is_valid():
-            try:
-                with transaction.atomic():
-                    credential, token = issue_staging_credential(agent, form.cleaned_data["ttl_hours"])
-                    self.log_change(request, agent, f"Emitió la clave editorial {credential.pk}.")
-            except AgentAccessDenied:
-                form.add_error(None, "El agente o el autor responsable está inactivo.")
-            else:
-                context.update(credential=credential, token=token)
-        response = TemplateResponse(request, "admin/blog/editorialagent/issue_key.html", context)
-        response["Cache-Control"] = "private, no-store"
-        return response
+        return self.issue_credential_view(request, agent=agent)
 
 
 @admin.register(EditorialAgentCredential)
-class EditorialAgentCredentialAdmin(StagingSuperuserAdmin):
-    list_display = ("id", "agent", "issued_at", "expires_at", "revoked_at", "is_current")
+class EditorialAgentCredentialAdmin(EditorialSuperuserAdmin):
+    list_display = ("id", "agent", "audience", "issued_at", "expires_at", "revoked_at", "is_current")
     list_select_related = ("agent__author",)
     fields = ("id", "agent", "audience", "issued_at", "expires_at", "revoked_at")
     readonly_fields = fields
     actions = ("revoke_selected",)
 
     def has_add_permission(self, request):
-        return False
+        return can_manage_editorial(request.user)
 
     def has_change_permission(self, request, obj=None):
         return False
 
-    def get_queryset(self, request):
-        return super().get_queryset(request).filter(audience=settings.EDITORIAL_AGENT_AUDIENCE)
+    def add_view(self, request, form_url="", extra_context=None):
+        return self.issue_credential_view(request)
 
-    @admin.display(boolean=True, description="Activa")
+    @admin.display(boolean=True, description="Utilizable")
     def is_current(self, credential):
         return (
-            credential.revoked_at is None
+            editorial_service_enabled()
+            and credential.audience == settings.EDITORIAL_AGENT_AUDIENCE
+            and credential.revoked_at is None
             and credential.expires_at > timezone.now()
             and credential.agent.is_active
             and credential.agent.author.is_active
@@ -198,12 +216,12 @@ class EditorialAgentCredentialAdmin(StagingSuperuserAdmin):
 
     @admin.action(permissions=["view"], description="Revocar las claves API seleccionadas")
     def revoke_selected(self, request, queryset):
-        if not self._can_manage(request):
+        if not self.has_view_permission(request):
             raise PermissionDenied
         with transaction.atomic():
             eligible = queryset.filter(revoked_at__isnull=True)
             credentials = list(eligible.select_for_update())
-            revoked = revoke_staging_credentials(eligible)
+            revoked = eligible.update(revoked_at=timezone.now())
             for credential in credentials:
                 self.log_change(request, credential, "Revocó la clave editorial.")
         self.message_user(request, f"Claves revocadas: {revoked}.", messages.SUCCESS)

@@ -1,8 +1,24 @@
 # Runbook local
 
+## Configuración y variables de entorno
+
+Django carga variables del proceso y del `.env` junto a `manage.py`. Usa [example.env](../../blandskron/example.env) como inventario y configura valores propios del entorno. Mantén las credenciales fuera de Git. [Ajustes de Django](../../blandskron/blandskron/settings.py)
+
+| Área | Variables y comportamiento |
+| --- | --- |
+| Django | `DJANGO_DEBUG` está desactivado por defecto. Con debug desactivado, definir `DJANGO_SECRET_KEY` y `DJANGO_ALLOWED_HOSTS` para servir el sitio. |
+| Panel | `DJANGO_ADMIN_PATH` define la ruta relativa del panel. El valor predeterminado es `blandskron-panel`. Django resuelve sus enlaces y la entrada de robots desde esa ruta. |
+| Transporte | `DJANGO_SECURE_SSL_REDIRECT` está activo por defecto fuera del runner de pruebas. Para una vista previa HTTP en loopback, desactivarlo sólo en el proceso local. |
+| SQLite y estáticos | `DJANGO_DB_PATH` controla la ruta de la base. El valor local por defecto es `blandskron/db.sqlite3` y Compose apunta a `/data/db.sqlite3`. WhiteNoise sirve los estáticos recopilados en `STATIC_ROOT`. |
+| Agente editorial | `EDITORIAL_AGENT_STAGING_ENABLED` y `EDITORIAL_AGENT_PRODUCTION_ENABLED` están desactivados por defecto. La audiencia HTTPS termina en `/api/editorial/v1`. La bandera de producción exige el dominio Blandskron y `DJANGO_DEBUG=false`. Para desarrollo nativo, `EDITORIAL_AGENT_ALLOW_LOCAL_HTTP` permite HTTP únicamente con debug activo, audiencia de loopback y peticiones del mismo host por loopback. [Credencial editorial de staging](#credencial-editorial-de-staging) |
+| SMTP | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_SSL`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_SUBJECT_PREFIX`, `EMAIL_TIMEOUT` y `CONTACT_NOTIFY_EMAIL`. El puerto 465 fuerza SSL y desactiva TLS. |
+| Superusuario de Docker | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` y `DJANGO_SUPERUSER_PASSWORD` se leen en el entrypoint cuando corresponde. [Entrypoint](../../docker-entrypoint.sh) |
+
+Las comprobaciones de configuración aparecen en [Pruebas](TESTS.md). El host canónico y la configuración efectiva de producción se validan en el ciclo de lanzamiento sin exponer valores sensibles.
+
 ## Django
 
-Desde la raíz del repositorio, abre PowerShell y prepara el entorno. Antes de migrar, configura las variables locales con la guía de [Configuración](CONFIG.md) y comprueba que la base es de desarrollo.
+Desde la raíz del repositorio, abre PowerShell y prepara el entorno. Antes de migrar, configura las variables locales según la tabla anterior y comprueba que la base es de desarrollo.
 
 ```powershell
 cd blandskron
@@ -24,8 +40,8 @@ Si el problema es una capa de build obsoleta, recompila con `docker compose buil
 ## Diagnóstico
 
 - **Base o estáticos.** Comprobar migraciones y recopilación según [Pruebas](TESTS.md).
-- **SMTP.** Revisar puerto, modo de cifrado y destinatario configurado con datos de prueba. [Configuración](CONFIG.md) · [Seguridad](SECURITY.md)
-- **Producción.** El propietario confirmó cPanel y la consulta pública observó LiteSpeed. Quedan por confirmar el runtime y la revisión activos, el procedimiento de publicación y reinicio, la observabilidad y el respaldo efectivo. [Evidencia y requisitos de staging MCP](../BLANDSKRON-2027-CICLO-0.md)
+- **SMTP.** Revisar puerto, modo de cifrado y destinatario configurado con datos de prueba. [Configuración](#configuración-y-variables-de-entorno) · [Seguridad](SECURITY.md)
+- **Producción.** El propietario confirmó cPanel y la consulta pública observó LiteSpeed. Quedan por confirmar el runtime y la revisión activos, el procedimiento de publicación y reinicio, la observabilidad y el respaldo efectivo. [Plan editorial](../BLANDSKRON-2027-EDITORIAL.md#estado-de-implementación-y-pendientes) · [Certificación de staging](../editorial/CONTRATO-STAGING.md#certificación-en-staging)
 
 ## Credencial editorial de staging
 
@@ -36,7 +52,9 @@ EDITORIAL_AGENT_STAGING_ENABLED=true
 EDITORIAL_AGENT_AUDIENCE=https://staging.example.com/api/editorial/v1
 ```
 
-El arranque de Docker aplica las migraciones. Entra como superadministrador en la ruta configurada por `DJANGO_ADMIN_PATH`, abre **Agentes editoriales** y añade un agente con un usuario activo como autor responsable. Después de guardar, selecciona **Emitir clave API**, indica su vigencia y copia la clave en esa pantalla. El valor completo se muestra una sola vez y la base conserva su huella. Entrega la clave mediante el almacén de credenciales del agente. El agente la envía como `Authorization: Bearer <clave>`. En **Claves API editoriales**, selecciona el ID correspondiente y ejecuta **Revocar las claves API seleccionadas**.
+El arranque de Docker aplica las migraciones. El superadministrador activo tiene acceso a **Agentes editoriales** y **Claves API editoriales** por su rol. En **Claves API editoriales → Añadir**, selecciona un agente con un autor responsable activo, indica la vigencia y copia la clave. También puedes emitirla desde la ficha del agente. El valor completo se muestra una sola vez y la base conserva su huella. Entrega la clave mediante el almacén de credenciales del agente. El agente la envía como `Authorization: Bearer <clave>`. Para retirarla, selecciona su ID y ejecuta **Revocar las claves API seleccionadas**.
+
+El panel permite preparar claves cuando hay una audiencia configurada y muestra si el servicio está desactivado. La configuración de la audiencia determina dónde podrá usarse la clave. La revocación está disponible mientras el servicio está desactivado y también para claves emitidas en una audiencia anterior de la misma base.
 
 El sitio enlaza el manifiesto público `/.well-known/blandskron-editorial.json` desde el HTML y desde `/llms.txt`. El manifiesto contiene la URL de MCP y las rutas REST, la guía y el esquema de borrador. Con la clave, el agente consulta el contexto para elegir categoría y etiquetas y luego guarda su borrador. Para usar esta integración en el dominio público, configurar su audiencia HTTPS y habilitar explícitamente `EDITORIAL_AGENT_PRODUCTION_ENABLED` después del ensayo de staging.
 
@@ -52,7 +70,7 @@ La vigencia predeterminada es de 24 horas y el máximo de staging es de siete d�
 python manage.py editorial_agent revoke <id-de-credencial>
 ```
 
-La revocación se comprueba en la siguiente solicitud. Emitir otra credencial para el mismo principal conserva la propiedad de sus borradores y cada credencial se revoca por su propio ID. El panel usa una sesión humana. REST y MCP usan la misma clave bearer, con las mismas reglas de propiedad y revisión. Para el cliente MCP usa la URL HTTPS de staging con el path exacto `/mcp`. [Conexión MCP del agente](../editorial/MCP-STAGING.md) · [OpenAPI](../editorial/drafts.v1.openapi.json)
+La revocación se comprueba en la siguiente solicitud. Emitir otra credencial para el mismo principal conserva la propiedad de sus borradores y cada credencial se revoca por su propio ID. El panel usa una sesión humana. REST y MCP usan la misma clave bearer, con las mismas reglas de propiedad y revisión. Para el cliente MCP usa la URL HTTPS de staging con el path exacto `/mcp`. [Contrato y conexión MCP de staging](../editorial/CONTRATO-STAGING.md) · [OpenAPI](../editorial/drafts.v1.openapi.json)
 
 ## Revisión y publicación en el panel
 
@@ -61,7 +79,7 @@ La revocación se comprueba en la siguiente solicitud. Emitir otra credencial pa
 3. Usa **Aprobar y publicar ahora** para resolver ambas acciones juntas. Para programar, pulsa **Aprobar revisión** y luego elige la fecha. La aprobación transfiere el borrador al flujo humano. Una edición posterior requiere aprobar la revisión nueva. La publicación valida el autor responsable, el Markdown y la disponibilidad del slug. Los bloques especiales requieren incorporar su contenido al Markdown y vaciar el campo de bloques antes de aprobar.
 4. Para corregir un artículo público, guarda y aprueba otra revisión. Hasta publicarla, el sitio sigue mostrando la revisión pública anterior. La corrección se aplica en la misma URL.
 
-La vista previa requiere sesión de superadministrador, desactiva el almacenamiento en caché y la indexación y no carga imágenes del borrador. La API del agente conserva únicamente los permisos sobre sus borradores propios. [Contrato de permisos](../editorial/CICLO-1-CONTRATO-BORRADORES.md)
+La vista previa requiere sesión de superadministrador, desactiva el almacenamiento en caché y la indexación y no carga imágenes del borrador. La API del agente conserva únicamente los permisos sobre sus borradores propios. [Contrato de permisos](../editorial/CONTRATO-STAGING.md#credencial-y-permisos)
 
 ## Publicaciones programadas
 

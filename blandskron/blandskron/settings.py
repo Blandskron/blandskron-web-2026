@@ -71,7 +71,7 @@ EDITORIAL_AGENT_ALLOW_LOCAL_HTTP = os.getenv("EDITORIAL_AGENT_ALLOW_LOCAL_HTTP",
     "1", "true", "yes", "on",
 )
 EDITORIAL_AGENT_AUDIENCE = os.getenv("EDITORIAL_AGENT_AUDIENCE", "").strip()
-if EDITORIAL_AGENT_STAGING_ENABLED or EDITORIAL_AGENT_PRODUCTION_ENABLED:
+if EDITORIAL_AGENT_AUDIENCE or EDITORIAL_AGENT_STAGING_ENABLED or EDITORIAL_AGENT_PRODUCTION_ENABLED:
     try:
         audience = urlsplit(EDITORIAL_AGENT_AUDIENCE)
         hostname = audience.hostname
@@ -93,7 +93,8 @@ if EDITORIAL_AGENT_STAGING_ENABLED or EDITORIAL_AGENT_PRODUCTION_ENABLED:
         or any(character.isspace() for character in EDITORIAL_AGENT_AUDIENCE)
         or hostname.endswith(".")
         or audience.path != "/api/editorial/v1"
-        or production_host != EDITORIAL_AGENT_PRODUCTION_ENABLED
+        or (EDITORIAL_AGENT_STAGING_ENABLED and production_host and not EDITORIAL_AGENT_PRODUCTION_ENABLED)
+        or (EDITORIAL_AGENT_PRODUCTION_ENABLED and not production_host)
         or (EDITORIAL_AGENT_PRODUCTION_ENABLED and DEBUG)
     ):
         raise ImproperlyConfigured("EDITORIAL_AGENT_AUDIENCE does not match the enabled editorial environment")

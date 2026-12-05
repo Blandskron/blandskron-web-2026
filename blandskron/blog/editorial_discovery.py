@@ -1,11 +1,10 @@
 from urllib.parse import urlsplit
 
-from django.conf import settings
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
-from .agent_access import AgentAccessDenied, staging_audience
+from .agent_access import AgentAccessDenied, editorial_service_enabled, staging_audience
 from .editorial_context import editorial_writing_guide
 from .editorial_mcp import LEGACY_VERSION, MODERN_VERSION
 from .editorial_schema import schema_for
@@ -22,12 +21,9 @@ def editorial_origin(request):
 @require_safe
 def agent_manifest(request):
     origin = editorial_origin(request)
-    enabled = bool(settings.EDITORIAL_AGENT_AUDIENCE) and (
-        settings.EDITORIAL_AGENT_STAGING_ENABLED or settings.EDITORIAL_AGENT_PRODUCTION_ENABLED
-    )
     return JsonResponse({
         "name": "Blandskron Editorial",
-        "available": enabled,
+        "available": editorial_service_enabled(),
         "authentication": {"type": "bearer", "header": "Authorization", "format": "Bearer <clave>"},
         "mcp": {
             "url": origin + reverse("editorial_mcp"),
