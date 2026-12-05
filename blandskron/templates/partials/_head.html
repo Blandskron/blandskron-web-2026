@@ -3,6 +3,7 @@
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="service-desc" type="application/json" href="{% url 'editorial_manifest' %}">
 {% if request.resolver_match.view_name == "landing:home" %}
   {% static 'img/logo.png' as intro_logo %}
   <link rel="preload" href="{{ intro_logo }}" as="image">
@@ -13,16 +14,25 @@
 <meta name="description" content="{{ page_description|default:"Blandskron impulsa la transformación digital con soluciones en ciberseguridad, DevOps, formación y desarrollo de software." }}" />
 <meta name="keywords" content="{{ page_keywords|default:"Blandskron,ciberseguridad,DevOps,desarrollo de software,formación,IA" }}" />
 <meta name="author" content="Blandskron" />
-<meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://www.blandskron.com{{ request.path|default:'/' }}">
+<meta name="robots" content="{{ robots_directive|default:'index, follow' }}" />
+<link rel="canonical" href="{% if canonical_url %}{{ canonical_url }}{% else %}https://www.blandskron.com{{ request.path|default:'/' }}{% endif %}">
 
 <meta property="og:type" content="{{ og_type|default:'website' }}" />
-<meta property="og:url" content="https://www.blandskron.com{{ request.path|default:'/' }}" />
+<meta property="og:url" content="{% if canonical_url %}{{ canonical_url }}{% else %}https://www.blandskron.com{{ request.path|default:'/' }}{% endif %}" />
 <meta property="og:title" content="{{ page_title|default:"Blandskron | Transformación Digital Empresarial" }}" />
 <meta property="og:description" content="{{ page_description|default:"Ciberseguridad, DevOps, formación y software moderno para empresas." }}" />
 <meta property="og:image" content="https://www.blandskron.com{{ portrait }}" />
 <meta property="og:locale" content="es_CL" />
 <meta property="og:site_name" content="Blandskron" />
+{% if og_type == "article" %}
+<meta property="article:published_time" content="{{ post.created_at|date:'c' }}" />
+<meta property="article:modified_time" content="{{ post.updated_at|date:'c' }}" />
+{% endif %}
+{% if request.resolver_match.app_name == "blog" %}
+{% url 'blog:rss_feed' as rss_path %}{% url 'blog:atom_feed' as atom_path %}
+<link rel="alternate" type="application/rss+xml" title="Blog Blandskron (RSS)" href="{{ rss_path }}">
+<link rel="alternate" type="application/atom+xml" title="Blog Blandskron (Atom)" href="{{ atom_path }}">
+{% endif %}
 
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="{{ page_title|default:"Blandskron | Transformación Digital Empresarial" }}" />
@@ -38,6 +48,5 @@
 <link rel="stylesheet" href="{% static 'css/core.css' %}" />
 <link rel="stylesheet" href="{% static 'css/site.css' %}" />
 {% if request.resolver_match.view_name == "blog:post_detail" %}
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" />
   <link rel="stylesheet" href="{% static 'css/blog-code.css' %}" />
 {% endif %}

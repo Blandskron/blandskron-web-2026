@@ -6,7 +6,7 @@
   {% include "partials/_head.html" %}
   {% if structured_data %}<script type="application/ld+json">{{ structured_data }}</script>{% endif %}
 </head>
-<body class="bg-[#0f0f0f] text-white overflow-x-hidden">
+<body class="bg-[#0f0f0f] text-white overflow-x-hidden{% if request.resolver_match.app_name == 'blog' %} blog-layout{% endif %}">
   {% block introduction %}{% endblock %}
 
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -21,7 +21,18 @@
     {% endfor %}
   </div>
 
-  <div id="main-content">{% block content %}{% endblock %}</div>
+  {% if request.resolver_match.app_name == "blog" %}
+  <main id="main-content" tabindex="-1">
+  {% else %}
+  <div id="main-content">
+  {% endif %}
+    {% block content %}{% endblock %}
+  {% if request.resolver_match.app_name == "blog" %}
+  </main>
+  {% else %}
+  </div>
+  {% endif %}
+  {% block page_footer %}{% endblock %}
 
   {% include "partials/_scripts.html" %}
 </body>

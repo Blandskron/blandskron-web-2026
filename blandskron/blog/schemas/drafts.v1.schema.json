@@ -1,0 +1,675 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blandskron Editorial Draft Contracts v1",
+  "$ref": "#/$defs/createDraft",
+  "$defs": {
+    "taxonomyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "slug", "name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "slug": {"type": "string"},
+        "name": {"type": "string"}
+      }
+    },
+    "mcpGetEditorialContext": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "editorialContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["guide", "draftTemplate", "categories", "tags"],
+      "properties": {
+        "guide": {"type": "array", "items": {"type": "string"}},
+        "draftTemplate": {"$ref": "#/$defs/createDraft"},
+        "categories": {"type": "array", "items": {"$ref": "#/$defs/taxonomyEntry"}},
+        "tags": {"type": "array", "items": {"$ref": "#/$defs/taxonomyEntry"}}
+      }
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "math",
+            "diagram",
+            "image",
+            "citation"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "textAlternative": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "assetId": {
+          "$ref": "#/$defs/id"
+        },
+        "referenceId": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "math",
+                "diagram"
+              ]
+            },
+            "assetId": false,
+            "referenceId": false
+          },
+          "required": [
+            "source",
+            "textAlternative"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "image"
+            },
+            "source": false,
+            "referenceId": false
+          },
+          "required": [
+            "assetId",
+            "textAlternative"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "citation"
+            },
+            "source": false,
+            "assetId": false,
+            "textAlternative": false
+          },
+          "required": [
+            "referenceId"
+          ]
+        }
+      ]
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "accessedOn"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "authors": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "dateOrVersion": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "doi": {
+          "type": "string",
+          "pattern": "^10\\.[0-9]+/.+",
+          "maxLength": 300
+        },
+        "accessedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "locator": {
+          "type": "string",
+          "maxLength": 180
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "doi"
+          ]
+        }
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "maxLength": 50
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 320
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "default": "es-CL"
+    },
+    "categoryId": {
+      "$ref": "#/$defs/id"
+    },
+    "tagIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 20
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "markdown"
+      ],
+      "properties": {
+        "format": {
+          "const": "markdown"
+        },
+        "markdown": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "blocks": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      }
+    },
+    "hero": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assetId",
+        "alt"
+      ],
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/id"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/reference"
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 320
+        }
+      }
+    },
+    "aiAssistance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "assisted",
+            "generated"
+          ]
+        },
+        "tasks": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "publicNote": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "articleId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "revisionId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._~-]{16,128}$"
+    },
+    "etag": {
+      "type": "string",
+      "pattern": "^\"r-[A-Za-z0-9_-]{1,64}\"$"
+    },
+    "createDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "title",
+        "content"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1"
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "slug": {
+          "$ref": "#/$defs/slug"
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        },
+        "language": {
+          "$ref": "#/$defs/language"
+        },
+        "categoryId": {
+          "$ref": "#/$defs/categoryId"
+        },
+        "tagIds": {
+          "$ref": "#/$defs/tagIds"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        },
+        "hero": {
+          "$ref": "#/$defs/hero"
+        },
+        "references": {
+          "$ref": "#/$defs/references"
+        },
+        "seo": {
+          "$ref": "#/$defs/seo"
+        },
+        "aiAssistance": {
+          "$ref": "#/$defs/aiAssistance"
+        }
+      }
+    },
+    "draftChanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "slug": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/slug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/summary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "language": {
+          "$ref": "#/$defs/language"
+        },
+        "categoryId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/categoryId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tagIds": {
+          "$ref": "#/$defs/tagIds"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        },
+        "hero": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/hero"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "$ref": "#/$defs/references"
+        },
+        "seo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/seo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aiAssistance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/aiAssistance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "draftView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "articleId",
+        "revisionId",
+        "revisionNumber",
+        "state",
+        "authorId",
+        "createdAt",
+        "updatedAt",
+        "draft"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1"
+        },
+        "articleId": {
+          "$ref": "#/$defs/articleId"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/revisionId"
+        },
+        "revisionNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "const": "draft"
+        },
+        "authorId": {
+          "$ref": "#/$defs/id"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "draft": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "content",
+            "language",
+            "tagIds",
+            "references"
+          ],
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "slug": {
+              "$ref": "#/$defs/slug"
+            },
+            "summary": {
+              "$ref": "#/$defs/summary"
+            },
+            "language": {
+              "$ref": "#/$defs/language"
+            },
+            "categoryId": {
+              "$ref": "#/$defs/categoryId"
+            },
+            "tagIds": {
+              "$ref": "#/$defs/tagIds"
+            },
+            "content": {
+              "$ref": "#/$defs/content"
+            },
+            "hero": {
+              "$ref": "#/$defs/hero"
+            },
+            "references": {
+              "$ref": "#/$defs/references"
+            },
+            "seo": {
+              "$ref": "#/$defs/seo"
+            },
+            "aiAssistance": {
+              "$ref": "#/$defs/aiAssistance"
+            }
+          }
+        }
+      }
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "title",
+        "status",
+        "code",
+        "requestId"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "enum": [
+            400,
+            401,
+            403,
+            404,
+            405,
+            406,
+            409,
+            412,
+            415,
+            422,
+            428,
+            429,
+            503
+          ]
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "invalid_token",
+            "forbidden",
+            "draft_not_found",
+            "route_not_found",
+            "method_not_allowed",
+            "not_acceptable",
+            "draft_not_editable",
+            "idempotency_conflict",
+            "revision_conflict",
+            "unsupported_media_type",
+            "invalid_draft",
+            "precondition_required",
+            "rate_limited",
+            "unavailable"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "detail": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "code"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "mcpCreateDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idempotencyKey",
+        "draft"
+      ],
+      "properties": {
+        "idempotencyKey": {
+          "$ref": "#/$defs/idempotencyKey"
+        },
+        "draft": {
+          "$ref": "#/$defs/createDraft"
+        }
+      }
+    },
+    "mcpGetDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "articleId"
+      ],
+      "properties": {
+        "articleId": {
+          "$ref": "#/$defs/articleId"
+        }
+      }
+    },
+    "mcpUpdateDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "articleId",
+        "expectedRevision",
+        "idempotencyKey",
+        "changes"
+      ],
+      "properties": {
+        "articleId": {
+          "$ref": "#/$defs/articleId"
+        },
+        "expectedRevision": {
+          "$ref": "#/$defs/revisionId"
+        },
+        "idempotencyKey": {
+          "$ref": "#/$defs/idempotencyKey"
+        },
+        "changes": {
+          "$ref": "#/$defs/draftChanges"
+        }
+      }
+    }
+  }
+}

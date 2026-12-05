@@ -1,0 +1,10 @@
+<ul>
+    {% for entry in entries %}
+    <li>
+        <a href="#{{ entry.anchor }}">{{ entry.name }}</a>
+        {% if entry.children %}
+        {% include "blog/_toc_items.html" with entries=entry.children only %}
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>

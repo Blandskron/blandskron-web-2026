@@ -14,81 +14,94 @@
             <h1 class="services-title font-sans">Blog <span class="text-[#8B5CF6]">Blandskron</span></h1>
         </div>
 
-        <div class="grid lg:grid-cols-12 gap-12 items-start">
-            
-            <aside class="lg:col-span-4 space-y-16 fade-up" style="animation-delay: 0.1s;">
-
-                <div class="space-y-6">
-                    <h3 class="text-white text-[11px] font-bold uppercase tracking-[0.2em] opacity-40 font-sans px-1">
-                        Temáticas
-                    </h3>
+        <div>
+            <div class="blog-discovery">
+                <form class="blog-filter-form" method="get" action="{% url 'blog:blog_list' %}" role="search" aria-label="Buscar artículos del blog">
+                    <div class="blog-filter-field">
+                        <label for="blog-search">Buscar artículos</label>
+                        <input type="search" id="blog-search" name="q" value="{{ query }}" maxlength="120">
+                    </div>
+                    <div class="blog-filter-field">
+                        <label for="blog-category">Categoría</label>
+                        <select id="blog-category" name="category">
+                            <option value="">Todas las categorías</option>
+                            {% for category in categories %}
+                            <option value="{{ category.slug }}"{% if category.slug == category_slug %} selected{% endif %}>{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if tag_slug %}<input type="hidden" name="tag" value="{{ tag_slug }}">{% endif %}
+                    <button type="submit" class="btn-outline">Buscar</button>
+                </form>
+                {% if tags %}
+                <nav aria-label="Filtrar por etiqueta" class="blog-tag-filters">
+                    <h2>Etiquetas</h2>
                     <div class="flex flex-wrap gap-3">
-                        <a href="{% url 'blog:blog_list' %}" 
-                        class="chip {% if not request.GET.tag %}chip2{% endif %} no-underline text-[11px] font-sans transition-all">
-                            Todos
-                        </a>
-                        {% for t in tags %}
-                        <a href="?tag={{ t.slug }}" 
-                        class="chip {% if request.GET.tag == t.slug %}chip2{% endif %} no-underline text-[11px] font-sans transition-all">
-                            {{ t.name }}
-                        </a>
+                        {% querystring blog_filters tag=None as clear_tag %}
+                        <a href="{% if clear_tag %}{{ clear_tag }}{% else %}{% url 'blog:blog_list' %}{% endif %}"
+                            class="chip{% if not tag_slug %} chip2{% endif %} no-underline"{% if not tag_slug %} aria-current="true"{% endif %}>Todas</a>
+                        {% for tag in tags %}
+                        <a href="{% querystring blog_filters tag=tag.slug %}"
+                            class="chip{% if tag.slug == tag_slug %} chip2{% endif %} no-underline"{% if tag.slug == tag_slug %} aria-current="true"{% endif %}>{{ tag.name }}</a>
                         {% endfor %}
                     </div>
-                </div>
-
-            </aside>
-
-            <main class="lg:col-span-6">
+                </nav>
+                {% endif %}
+                {% if blog_filters %}<a class="blog-reset" href="{% url 'blog:blog_list' %}">Limpiar filtros</a>{% endif %}
+            </div>
                 <div class="flex flex-col gap-6 fade-up" style="animation-delay: 0.2s;">
                     {% for post in posts %}
                     <article class="card-hover group bg-white/[0.01]">
                         <div class="p-6 flex flex-col h-full">
                             
                             <div class="flex items-center justify-between mb-5">
-                                <div class="flex gap-2">
+                                <div class="flex flex-wrap gap-2">
+                                    {% if post.category %}
+                                    <span class="hero-badge hero-badge--outline !text-[8px] uppercase tracking-wider">{{ post.category.name }}</span>
+                                    {% endif %}
                                     {% for tag in post.tags.all|slice:":2" %}
                                     <span class="hero-badge hero-badge--secondary !text-[8px] uppercase tracking-wider">{{ tag.name }}</span>
                                     {% endfor %}
                                 </div>
                                 {% include "landing/partials/_section-separator.html" %}
-                                <div class="flex items-center gap-3 text-white/30">
+                                <div class="flex items-center gap-3 text-white/60">
                                     <svg xmlns="http://www.w3.org/2000/svg" 
                                         width="14" height="14" 
                                         viewBox="0 0 24 24" fill="none" 
                                         stroke="currentColor" stroke-width="2.2" 
                                         stroke-linecap="round" stroke-linejoin="round"
-                                        class="opacity-60">
+                                        class="opacity-60" aria-hidden="true" focusable="false">
                                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                                         <line x1="16" y1="2" x2="16" y2="6"></line>
                                         <line x1="8" y1="2" x2="8" y2="6"></line>
                                         <line x1="3" y1="10" x2="21" y2="10"></line>
                                     </svg>
-                                    <span class="text-[10px] font-mono uppercase tracking-tighter">{{ post.created_at|date:"d M Y" }}</span>
+                                    <time class="text-[10px] font-mono uppercase tracking-tighter" datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:"d M Y" }}</time>
                                 </div>
                             </div>
                         
-                            <h2 class="text-xl font-bold text-white mb-3 group-hover:text-[#8B5CF6] transition-colors line-clamp-2 leading-tight font-sans">
+                            <h2 id="post-title-{{ post.pk }}" class="text-xl font-bold text-white mb-3 group-hover:text-[#8B5CF6] transition-colors line-clamp-2 leading-tight font-sans">
                                 {{ post.title }}
                             </h2>
                             
-                            <p class="text-white/40 text-xs mb-6 line-clamp-2 leading-relaxed font-sans font-light">
-                                {{ post.content|striptags|truncatewords:25 }}
+                            <p class="text-white/60 text-xs mb-6 line-clamp-2 leading-relaxed font-sans font-light">
+                                {{ post.preview_text|striptags|truncatewords:25 }}
                             </p>
 
                             <div class="mt-auto flex items-center justify-between pt-5 border-t border-white/5">
                                 <div class="flex items-center gap-2">
                                     <div class="w-6 h-6 rounded-full bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
-                                        <img src="{% static 'img/favicon.ico' %}" alt="B" class="w-3.5 h-3.5 object-contain" />
+                                        <img src="{% static 'img/favicon.ico' %}" alt="" class="w-3.5 h-3.5 object-contain" />
                                     </div>
-                                    <span class="text-white/30 text-[10px] font-sans">Blandskron</span>
+                                    <span class="text-white/60 text-[10px] font-sans">Blandskron</span>
                                 </div>
 
-                                <a target="_blank" rel="noopener noreferrer" href="{% url 'blog:post_detail' post.slug %}"
+                                <a href="{% url 'blog:post_detail' post.slug %}" aria-labelledby="post-link-{{ post.pk }} post-title-{{ post.pk }}"
                                 class="flex items-center gap-2 text-[#8B5CF6] hover:text-white text-[11px] font-bold uppercase tracking-[0.2em] no-underline transition-all group/link">
-                                    <span>Leer más</span>
+                                    <span id="post-link-{{ post.pk }}">Leer más</span>
                                     <svg xmlns="http://www.w3.org/2000/svg" 
                                         class="w-4 h-4 transform group-hover/link:translate-x-1 transition-transform" 
-                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                         <line x1="5" y1="12" x2="19" y2="12"></line>
                                         <polyline points="12 5 19 12 12 19"></polyline>
                                     </svg>
@@ -98,14 +111,26 @@
                     </article>
                     {% empty %}
                     <div class="text-center py-20 border border-dashed border-white/10 rounded-2xl">
-                        <p class="text-white/30 italic font-sans text-sm">No se encontraron artículos.</p>
+                        <p class="text-white/60 italic font-sans text-sm">No se encontraron artículos.</p>
                     </div>
                     {% endfor %}
                 </div>
-            </main>
+            {% if page.has_other_pages %}
+            <nav class="blog-pagination" aria-label="Paginación del blog">
+                {% if page.has_previous %}
+                <a class="btn-outline" rel="prev" href="{% querystring blog_filters page=page.previous_page_number %}">Anterior</a>
+                {% endif %}
+                <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                <a class="btn-outline" rel="next" href="{% querystring blog_filters page=page.next_page_number %}">Siguiente</a>
+                {% endif %}
+            </nav>
+            {% endif %}
         </div>
     </div>
 </div>
+{% endblock %}
+{% block page_footer %}
 <br>
 {% include "landing/partials/_section-separator.html" %}
 {% include "landing/partials/_footerMini.html" %}

@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:blog_editorialarticle_changelist' %}">Artículos editoriales</a>
+    › <a href="{% url 'admin:blog_editorialarticle_change' article.pk %}">{{ revision.payload.title }}</a>
+    › Vista previa privada
+  </div>
+{% endblock %}
+
+{% block content %}
+  <p>Revisión {{ revision.number }}{% if article.author %} · {{ article.author }}{% endif %}</p>
+  <article lang="{{ revision.payload.language }}">
+    <h2>{{ revision.payload.title }}</h2>
+    {% if revision.payload.summary %}<p>{{ revision.payload.summary }}</p>{% endif %}
+    {{ body }}
+  </article>
+{% endblock %}

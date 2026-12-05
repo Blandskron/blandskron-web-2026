@@ -22,8 +22,10 @@ https://blandskron.com
 
 from pathlib import Path
 import os
+import re
 import secrets
 import sys
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -53,6 +55,48 @@ IS_TESTING = "test" in sys.argv
 if not DEBUG and not ALLOWED_HOSTS and not IS_TESTING:
     raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must be set when DJANGO_DEBUG is false")
 
+DJANGO_ADMIN_PATH = os.getenv("DJANGO_ADMIN_PATH", "blandskron-panel").strip().strip("/")
+if not re.fullmatch(r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", DJANGO_ADMIN_PATH):
+    raise ImproperlyConfigured("DJANGO_ADMIN_PATH must be a relative URL path")
+if DJANGO_ADMIN_PATH.split("/")[0] in {"api", "blog", "editorial", "mcp", "static"}:
+    raise ImproperlyConfigured("DJANGO_ADMIN_PATH conflicts with a public route")
+
+EDITORIAL_AGENT_STAGING_ENABLED = os.getenv("EDITORIAL_AGENT_STAGING_ENABLED", "false").lower() in (
+    "1", "true", "yes", "on",
+)
+EDITORIAL_AGENT_PRODUCTION_ENABLED = os.getenv("EDITORIAL_AGENT_PRODUCTION_ENABLED", "false").lower() in (
+    "1", "true", "yes", "on",
+)
+EDITORIAL_AGENT_ALLOW_LOCAL_HTTP = os.getenv("EDITORIAL_AGENT_ALLOW_LOCAL_HTTP", "false").lower() in (
+    "1", "true", "yes", "on",
+)
+EDITORIAL_AGENT_AUDIENCE = os.getenv("EDITORIAL_AGENT_AUDIENCE", "").strip()
+if EDITORIAL_AGENT_STAGING_ENABLED or EDITORIAL_AGENT_PRODUCTION_ENABLED:
+    try:
+        audience = urlsplit(EDITORIAL_AGENT_AUDIENCE)
+        hostname = audience.hostname
+        audience.port  # Validate the optional port.
+    except ValueError:
+        raise ImproperlyConfigured("EDITORIAL_AGENT_AUDIENCE must be a valid editorial URL") from None
+    production_host = hostname in {"blandskron.com", "www.blandskron.com"}
+    local_http = (
+        DEBUG and EDITORIAL_AGENT_ALLOW_LOCAL_HTTP
+        and hostname in {"127.0.0.1", "localhost", "::1"} and audience.scheme == "http"
+    )
+    if (
+        (audience.scheme != "https" and not local_http)
+        or not hostname
+        or audience.username is not None
+        or audience.query
+        or audience.fragment
+        or len(EDITORIAL_AGENT_AUDIENCE) > 255
+        or any(character.isspace() for character in EDITORIAL_AGENT_AUDIENCE)
+        or hostname.endswith(".")
+        or audience.path != "/api/editorial/v1"
+        or production_host != EDITORIAL_AGENT_PRODUCTION_ENABLED
+        or (EDITORIAL_AGENT_PRODUCTION_ENABLED and DEBUG)
+    ):
+        raise ImproperlyConfigured("EDITORIAL_AGENT_AUDIENCE does not match the enabled editorial environment")
 
 # Application definition
 
@@ -134,7 +178,7 @@ WSGI_APPLICATION = 'blandskron.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.getenv('DJANGO_DB_PATH', str(BASE_DIR / 'db.sqlite3')),
+        'NAME': os.getenv('DJANGO_DB_PATH') or str(BASE_DIR / 'db.sqlite3'),
     }
 }
 

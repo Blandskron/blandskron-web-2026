@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <p>Agente <strong>{{ agent.label }}</strong> · Autor responsable <strong>{{ agent.author }}</strong></p>
+  {% if token %}
+    <p>Esta es la única vez que se muestra la clave. Cópiala y entrégala al agente por un canal seguro.</p>
+    <p><label for="editorial-token">Clave API</label></p>
+    <p><textarea id="editorial-token" cols="60" rows="2" readonly spellcheck="false" autocomplete="off">{{ token }}</textarea></p>
+    <p>ID de la clave <code>{{ credential.pk }}</code></p>
+    <p>Vence el {{ credential.expires_at|date:"DATETIME_FORMAT" }}.</p>
+    <p><a href="{% url 'admin:blog_editorialagentcredential_changelist' %}">Administrar claves API editoriales</a></p>
+    <p>Comparte la clave mediante el almacén de credenciales del agente. El sitio publica la <a href="{% url 'editorial_manifest' %}">guía de conexión y escritura</a>.</p>
+  {% else %}
+    <p>La clave permite crear, leer y editar los borradores propios del agente.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="submit-row"><input type="submit" value="Emitir clave API"></div>
+    </form>
+  {% endif %}
+{% endblock %}

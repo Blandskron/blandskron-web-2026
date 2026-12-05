@@ -96,7 +96,7 @@ En WebKit de Playwright sobre Windows, la intro se comprobó por HTTPS local a 3
 
 ### Recursos visuales de la portada
 
-El hero conserva las tres posiciones y perspectivas de los retratos. Al pulsar sobre ellos o activar el control con el teclado, cada imagen pasa a la posición siguiente. Con movimiento reducido, el cambio es inmediato. El pie completo y el compacto comparten el parcial de navegación. Los GIF transparentes muestran un ciclo breve al entrar en pantalla y usan una imagen fija cuando se prefiere movimiento reducido. En móvil, WhatsApp se desplaza hacia arriba mientras la navegación del pie está visible para dejar accesibles sus tres enlaces. [Navegación del pie](../blandskron/templates/landing/partials/_footer_navigation.html)
+El hero conserva las tres posiciones y perspectivas de los retratos. Después de la entrada, cada imagen pasa a la posición siguiente cada tres segundos. También se puede avanzar al pulsar sobre los retratos o activar el control con el teclado. La rotación automática se pausa cuando la pestaña está oculta o el control tiene foco de teclado. Con movimiento reducido se usa solo el cambio manual inmediato. El pie completo y el compacto comparten el parcial de navegación. Los GIF transparentes muestran un ciclo breve al entrar en pantalla y usan una imagen fija cuando se prefiere movimiento reducido. En móvil, WhatsApp se desplaza hacia arriba mientras la navegación del pie está visible para dejar accesibles sus tres enlaces. [Navegación del pie](../blandskron/templates/landing/partials/_footer_navigation.html)
 
 Las tarjetas usan imágenes locales adaptadas a WebP. El diagrama de Agnara se elaboró a partir de su arquitectura pública. KronLearn usa la ilustración del proyecto, identificada como tal. [Agnara](https://github.com/Blandskron/agnara/blob/main/ARCHITECTURE.md) · [KronLearn](https://github.com/Blandskron/KronLearn/blob/main/frontend/kronlearn-app/public/assets/illustrations/hero-adaptive-learning.svg)
 
@@ -126,6 +126,8 @@ El logo de TECH Universidad Tecnológica se obtuvo de la copia atribuida a la un
 - **Validación y operación.** Ejecutar las comprobaciones de Django, estáticos o migraciones según el cambio, verificar enlaces y registrar diff, capturas y pendientes. El candidato final se acepta cuando las excepciones tienen decisión y evidencia, y la configuración de staging y la reversión están verificadas. [Pruebas del repositorio](agent/TESTS.md) · [Runbook](agent/RUNBOOK.md)
 
 ## Pendientes de aprobación
+
+El roadmap editorial tiene su propio estado de implementación. En el roadmap general permanecen abiertos el tema claro y sus pruebas, el catálogo de credenciales, la revisión de accesibilidad y rendimiento y la aceptación del candidato final. El trabajo local de SEO del blog aporta evidencia al ciclo 7 general. [Estado editorial](BLANDSKRON-2027-EDITORIAL.md#estado-de-implementación-y-pendientes)
 
 - Referencia visual final del oscuro y contraste de la marca en claro.
 - Matriz de entrada en Safari y staging, decisión sobre el LCP observado y métricas de campo cuando haya muestra.

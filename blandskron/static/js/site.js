@@ -12,13 +12,43 @@
   var heroPortraits = document.querySelector("[data-hero-portraits]");
   if (heroPortraits) {
     var portraits = heroPortraits.querySelectorAll("[data-portrait-slot]");
-    heroPortraits.addEventListener("click", function () {
+    var portraitMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var portraitTimer;
+    var introStates = ".intro-loading, .intro-active, .intro-leaving";
+    var root = document.documentElement;
+
+    function rotatePortraits() {
       portraits.forEach(function (portrait) {
         var slot = Number(portrait.dataset.portraitSlot);
         portrait.dataset.portraitSlot = slot === 1 ? portraits.length : slot - 1;
       });
+    }
+
+    function restartPortraitTimer() {
+      window.clearInterval(portraitTimer);
+      if (portraitMotion.matches || document.hidden || root.matches(introStates)) return;
+      portraitTimer = window.setInterval(function () {
+        if (!heroPortraits.matches(":focus-visible")) rotatePortraits();
+      }, 3000);
+    }
+
+    heroPortraits.addEventListener("click", function () {
+      rotatePortraits();
+      restartPortraitTimer();
     });
     heroPortraits.disabled = false;
+    portraitMotion.addEventListener("change", restartPortraitTimer);
+    document.addEventListener("visibilitychange", restartPortraitTimer);
+    if (root.matches(introStates)) {
+      var introObserver = new MutationObserver(function () {
+        if (root.matches(introStates)) return;
+        introObserver.disconnect();
+        restartPortraitTimer();
+      });
+      introObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
+    } else {
+      restartPortraitTimer();
+    }
   }
 
   document.addEventListener("click", function (event) {

@@ -43,8 +43,7 @@
 
               <div>
                 <h4 class="text-white font-medium mb-1">Email</h4>
-                <a target="_blank" rel="noopener noreferrer"
-                  href="mailto:contacto@blandskron.com"
+                <a href="mailto:contacto@blandskron.com"
                   class="text-white/70 hover:text-[#8B5CF6] transition-colors break-all"
                 >
                   contacto@blandskron.com
@@ -192,7 +191,7 @@
                 {{ form.privacy_accepted|add_class:"w-4 h-4 rounded border-white/20 bg-white/10 text-[#8B5CF6] focus:ring-[#8B5CF6] cursor-pointer" }}
               </div>
               <label for="{{ form.privacy_accepted.id_for_label }}" class="text-sm text-white/70 leading-snug cursor-pointer select-none">
-                He leído y acepto la <a target="_blank" rel="noopener noreferrer" href="{% url 'landing:privacy_policy' %}" class="text-[#8B5CF6] hover:text-[#A78BFA] underline transition-colors">política de privacidad</a>.
+                He leído y acepto la <a href="{% url 'landing:privacy_policy' %}" class="text-[#8B5CF6] hover:text-[#A78BFA] underline transition-colors">política de privacidad</a>.
               </label>
             </div>
             {% if form.privacy_accepted.errors %}

@@ -79,10 +79,11 @@ class BlogFlowIntegrationTests(TestCase):
 
     def test_article_assets_load_only_in_post_details(self):
         detail = self.client.get(reverse("blog:post_detail", args=[self.security_post.slug]))
-        assets = ("katex.min.css", "css/blog-code.css", "js/blog.js")
+        assets = ("css/blog-code.css", "js/blog.js")
         for asset in assets:
             with self.subTest(asset=asset):
                 self.assertContains(detail, asset, count=1)
+        self.assertNotContains(detail, "katex.min.css")
 
         for route in ("landing:home", "blog:blog_list", "landing:privacy_policy"):
             with self.subTest(route=route):

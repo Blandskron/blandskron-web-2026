@@ -15,7 +15,7 @@
     <p class="text-white/70 mb-4">{{ project.description }}</p>
     <p class="text-sm text-white/70 mb-6">{{ project.status }}</p>
     <div class="mt-auto">
-      <a target="_blank" rel="noopener noreferrer" class="btn-outline" href="{% url 'landing:project_detail' project.slug %}" aria-label="Ver ficha de {{ project.title }}">Ver ficha <span aria-hidden="true">→</span></a>
+      <a class="btn-outline" href="{% url 'landing:project_detail' project.slug %}" aria-label="Ver ficha de {{ project.title }}">Ver ficha <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </article>

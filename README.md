@@ -11,6 +11,8 @@ El runbook contiene los pasos para ejecutar Django localmente o con Docker Compo
 | Documento | Cuándo consultarlo |
 | --- | --- |
 | [Blandskron 2027](docs/BLANDSKRON-2027.md) | Definición final, Design System, pantalla de entrada y roadmap por ciclos. |
+| [Plataforma editorial 2027](docs/BLANDSKRON-2027-EDITORIAL.md) | Auditoría, arquitectura propuesta y roadmap para edición privada, API y MCP. |
+| [Contrato de borradores de staging](docs/editorial/CICLO-1-CONTRATO-BORRADORES.md) | Permisos del agente, OpenAPI, esquema JSON y pruebas de aceptación del piloto. |
 | [Datos y contratos](docs/agent/DATA_SCHEMA.md) | Rutas existentes, modelos y comportamiento del contacto y el blog. |
 | [Pruebas](docs/agent/TESTS.md) | Comprobaciones de Django y validaciones por tipo de cambio. |
 | [Seguridad](docs/agent/SECURITY.md) | Secretos, datos personales e integraciones. |

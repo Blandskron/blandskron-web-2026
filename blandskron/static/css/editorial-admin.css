@@ -1,0 +1,30 @@
+#header {
+  --header-bg: #0f0f0f;
+  --header-color: #f5f3ff;
+  --header-link-color: #f5f3ff;
+  border-bottom: 2px solid #8b5cf6;
+}
+
+.blandskron-admin-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.blandskron-admin-brand img {
+  width: auto;
+  height: 1.75rem;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.submit-row button {
+  color: #fff;
+  background: #6333a6;
+  border-radius: .375rem;
+  padding: .55rem .9rem;
+}
+
+.submit-row :is(button, input, a):focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}

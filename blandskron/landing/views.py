@@ -1,8 +1,8 @@
 """Vistas públicas de la landing y páginas legales."""
 
-import json
 import logging
 import smtplib
+from xml.etree.ElementTree import Element, SubElement, tostring
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,8 +11,8 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.safestring import mark_safe
 
+from blandskron.seo import SITE_URL, structured_data
 from blog.models import Post
 
 from .forms import ContactForm
@@ -20,7 +20,6 @@ from .portfolio import AGNARA, KRON_PROJECTS, PROJECTS, STUDIES
 from .services import save_contact_message
 
 logger = logging.getLogger(__name__)
-SITE_URL = "https://www.blandskron.com"
 
 PERSON = {
     "@type": "Person",
@@ -30,11 +29,6 @@ PERSON = {
     "url": f"{SITE_URL}/",
     "sameAs": ["https://github.com/Blandskron", "https://www.linkedin.com/in/blandskron/"],
 }
-
-
-def _structured_data(content):
-    # A literal '<' could close the JSON-LD script even inside a JSON string.
-    return mark_safe(json.dumps({"@context": "https://schema.org", **content}).replace("<", "\\u003C"))
 
 
 def _send_contact_emails(*, name: str, email: str, message_text: str) -> None:
@@ -111,7 +105,7 @@ def home(request):
         "featured_project": AGNARA,
         "kron_projects": KRON_PROJECTS,
         "studies": STUDIES,
-        "structured_data": _structured_data({
+        "structured_data": structured_data({
             "@type": "ProfilePage",
             "url": f"{SITE_URL}/",
             "mainEntity": PERSON,
@@ -128,7 +122,7 @@ def project_detail(request, slug):
         "project": project,
         "page_title": f"{project.title} | Blandskron",
         "page_description": project.description,
-        "structured_data": _structured_data({
+        "structured_data": structured_data({
             "@type": "SoftwareSourceCode",
             "name": project.title,
             "description": project.description,
@@ -211,29 +205,24 @@ def error_500(request):
 
 
 def sitemap_xml(request):
-    urls = [
-        "https://www.blandskron.com/",
-        "https://www.blandskron.com/blog/",
-        "https://www.blandskron.com/politica-de-privacidad",
-        "https://www.blandskron.com/terminos-y-condiciones",
-        "https://www.blandskron.com/politica-de-cookies",
-        "https://www.blandskron.com/accesibilidad",
+    paths = [
+        "/",
+        reverse("blog:blog_list"),
+        "/politica-de-privacidad",
+        "/terminos-y-condiciones",
+        "/politica-de-cookies",
+        "/accesibilidad",
     ]
-    urls.extend(
-        f"https://www.blandskron.com/capacidades/{slug}"
-        for slug in CAPABILITY_PAGES
-    )
-    urls.extend(
-        f"{SITE_URL}{reverse('landing:project_detail', args=[slug])}"
-        for slug in PROJECTS
-    )
-    urls.extend(
-        f"{SITE_URL}{reverse('blog:post_detail', args=[slug])}"
-        for slug in Post.objects.routable().values_list("slug", flat=True)
-    )
-    body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
-    body += "".join(f"<url><loc>{url}</loc></url>" for url in urls)
-    body += "</urlset>"
+    paths.extend(f"/capacidades/{slug}" for slug in CAPABILITY_PAGES)
+    paths.extend(reverse("landing:project_detail", args=[slug]) for slug in PROJECTS)
+    root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for path in paths:
+        SubElement(SubElement(root, "url"), "loc").text = f"{SITE_URL}{path}"
+    for slug, updated in Post.objects.routable().values_list("slug", "updated_at").iterator():
+        entry = SubElement(root, "url")
+        SubElement(entry, "loc").text = f"{SITE_URL}{reverse('blog:post_detail', args=[slug])}"
+        SubElement(entry, "lastmod").text = updated.isoformat(timespec="seconds")
+    body = tostring(root, encoding="utf-8", xml_declaration=True)
     return HttpResponse(body, content_type="application/xml; charset=utf-8")
 
 
@@ -246,9 +235,9 @@ def security_txt(request):
 
 
 def robots_txt(request):
-    content = """User-agent: *
+    content = f"""User-agent: *
 Allow: /
-Disallow: /blandskron-panel/
+Disallow: {reverse('admin:index')}
 
 Sitemap: https://www.blandskron.com/sitemap.xml
 """
@@ -273,5 +262,12 @@ def llm_txt(request):
 ## Contacto
 
 Para consultas sobre servicios o correcciones de contenido: contacto@blandskron.com.
+"""
+    manifest = request.build_absolute_uri(reverse("editorial_manifest"))
+    content += f"""
+## Escribir en el blog
+
+- [Guía, plantilla y conexión editorial]({manifest})
+- Consulta el contexto con tu clave Bearer para obtener categorías y etiquetas vigentes. Usa MCP o REST para guardar tu borrador y deja la publicación al responsable editorial.
 """
     return HttpResponse(content, content_type="text/plain; charset=utf-8")

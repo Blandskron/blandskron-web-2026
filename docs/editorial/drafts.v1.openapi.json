@@ -1,0 +1,504 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Blandskron Editorial Drafts",
+    "version": "1.0.0",
+    "description": "API HTTPS privada de staging. Las claves se emiten en Django admin. Cada agente tiene hasta 60 solicitudes por minuto, compartidas entre sus claves y los transportes REST y MCP. POST y PATCH aceptan JSON UTF-8 con un máximo de 2500000 bytes."
+  },
+  "servers": [
+    {
+      "url": "/api/editorial/v1"
+    }
+  ],
+  "security": [
+    {
+      "stagingBearer": []
+    }
+  ],
+  "paths": {
+    "/context": {
+      "get": {
+        "operationId": "getEditorialContext",
+        "description": "Requiere permiso de lectura o escritura de borradores. Devuelve la guía editorial, una plantilla Markdown y los IDs vigentes de categorías y etiquetas.",
+        "responses": {
+          "200": {
+            "description": "Contexto editorial del agente",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/editorialContext"}
+              }
+            }
+          },
+          "401": {"description": "Clave inválida, ausente o revocada"},
+          "403": {"description": "HTTPS o permiso editorial requerido"},
+          "429": {"description": "Cuota editorial agotada"},
+          "503": {"description": "Servicio temporalmente no disponible"}
+        }
+      }
+    },
+    "/articles": {
+      "post": {
+        "operationId": "createDraft",
+        "description": "Requiere draft:write. El servidor asigna el autor y la propiedad editorial. Una clave de idempotencia conserva su resultado durante 24 horas.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/idempotencyKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/createDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Borrador creado o resultado original de un reintento",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/etag"
+                }
+              },
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/draftView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "415": {
+            "$ref": "#/components/responses/HTTP415"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/articles/{articleId}/draft": {
+      "parameters": [
+        {
+          "name": "articleId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/articleId"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getDraft",
+        "description": "Requiere draft:read y un borrador visible para el titular.",
+        "responses": {
+          "200": {
+            "description": "Revisión de trabajo del borrador",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/etag"
+                }
+              },
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/draftView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateDraft",
+        "description": "Requiere draft:write y propiedad editorial del borrador. If-Match debe contener un único ETag fuerte de una revisión obtenida por esta API.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/etag"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/idempotencyKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/draftChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revisión actualizada o resultado original de un reintento",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/etag"
+                }
+              },
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/draftView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "412": {
+            "$ref": "#/components/responses/HTTP412"
+          },
+          "415": {
+            "$ref": "#/components/responses/HTTP415"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "428": {
+            "$ref": "#/components/responses/HTTP428"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "stagingBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Credencial individual, acotada a la audiencia de staging. La política del piloto asigna draft:read y draft:write."
+      }
+    },
+    "responses": {
+      "HTTP400": {
+        "description": "Solicitud o cabecera inválida",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP401": {
+        "description": "Autenticación ausente, inválida, expirada o revocada",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          },
+          "WWW-Authenticate": {
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        }
+      },
+      "HTTP403": {
+        "description": "Operación prohibida para el principal",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP404": {
+        "description": "Borrador inexistente o no visible",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP409": {
+        "description": "Borrador bloqueado o clave de idempotencia en conflicto",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP412": {
+        "description": "Revisión esperada obsoleta",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP415": {
+        "description": "Tipo de contenido incompatible",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP422": {
+        "description": "Datos del borrador inválidos",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP428": {
+        "description": "Falta If-Match",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          }
+        }
+      },
+      "HTTP429": {
+        "description": "Cuota excedida",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          },
+          "Retry-After": {
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        }
+      },
+      "HTTP503": {
+        "description": "Servicio temporalmente indisponible",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../../blandskron/blog/schemas/drafts.v1.schema.json#/$defs/problem"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "const": "private, no-store"
+            }
+          },
+          "Retry-After": {
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
