@@ -209,3 +209,18 @@ __marimo__/
 # Django collectstatic output
 /blandskron/staticfiles/
 /certificados y credenciales/
+
+# SQLite: cualquier base de datos en cualquier carpeta
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.db3
+**/*.sqlite-journal
+**/*.sqlite3-journal
+**/*.db-journal
+**/*.sqlite-wal
+**/*.sqlite3-wal
+**/*.db-wal
+**/*.sqlite-shm
+**/*.sqlite3-shm
+**/*.db-shm
