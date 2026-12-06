@@ -25,13 +25,13 @@ Antes del lanzamiento, verifica la política CSP efectiva y qué datos reciben l
 
 ### Protegido o sensible
 
-- `.env`, bases SQLite (`db.sqlite3`), logs y cualquier exportación de datos.
+- `.env`, bases SQLite de cualquier carpeta (`*.sqlite3`, `*.sqlite`, `*.db`, que Git ignora), logs y cualquier exportación de datos.
 - `blandskron/*/migrations/`, `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh` y configuración de despliegue cuando el cambio no sea parte de la tarea.
 - Secretos SMTP, claves Django, credenciales de superusuario y datos enviados por usuarios.
 
 ### Requiere aprobación humana
 
-Desplegar, publicar imágenes, cambiar infraestructura o volúmenes, eliminar migraciones o documentos históricos, modificar licencias, rotar secretos o ejecutar operaciones destructivas sobre datos.
+Desplegar o intervenir staging, producción o cPanel (los opera el propietario de forma manual), publicar imágenes, cambiar infraestructura o volúmenes, eliminar migraciones o documentos históricos, modificar licencias, rotar secretos o ejecutar operaciones destructivas sobre datos.
 
 ### Prohibido
 

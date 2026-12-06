@@ -11,16 +11,17 @@ Aplicación web corporativa Blandskron. Es un proyecto Django monolítico con do
 3. [`docs/agent/TESTS.md`](docs/agent/TESTS.md)
 4. [`docs/agent/DATA_SCHEMA.md`](docs/agent/DATA_SCHEMA.md)
 5. [`docs/agent/RUNBOOK.md`](docs/agent/RUNBOOK.md)
+6. [`docs/ROADMAP.md`](docs/ROADMAP.md) para los pendientes y la [skill del sistema de diseño](.agents/skills/blandskron-design-system/SKILL.md) para cambios visuales.
 
 ## Stack detectado
 
-Python 3.13 en Docker, Django 6.0.1, SQLite, SMTP, WhiteNoise, Gunicorn y Docker Compose. Dependencias fijadas en `blandskron/requirements.txt`.
+Python 3.13 en Docker, Django 6.0.11, SQLite, SMTP, WhiteNoise, Gunicorn y Docker Compose. Dependencias fijadas en `blandskron/requirements.txt`.
 
 ## Límites de cambio
 
 Puedes modificar código, templates, estilos y documentación dentro del alcance explícito de la tarea. No expongas valores de `.env`, secretos, contraseñas, datos de contacto reales ni bases de datos locales.
 
-Requiere aprobación humana: cambios de infraestructura o despliegue productivo, rotación o publicación de secretos, eliminación de migraciones, cambios de licencias, historial Git, permisos o volúmenes persistentes.
+Staging, producción y cPanel quedan fuera del alcance de los agentes; los opera el propietario de forma manual. Requiere aprobación humana: cambios de infraestructura o despliegue productivo, rotación o publicación de secretos, eliminación de migraciones, cambios de licencias, historial Git, permisos o volúmenes persistentes.
 
 ## Comandos reales
 

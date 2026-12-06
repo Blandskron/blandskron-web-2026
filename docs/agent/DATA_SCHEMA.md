@@ -8,7 +8,7 @@
 | `landing.Credential` | Credenciales profesionales con publicación, vigencia y respaldo privado. [Migración](../../blandskron/landing/migrations/0002_credential.py) |
 | `blog.Tag` | Nombre y slug únicos. El slug se genera cuando falta. |
 | `blog.Category` | Nombre y slug únicos. Se administra en Django. Cada publicación puede asociarse a una categoría. |
-| `blog.AuthorProfile` | Perfil público voluntario. Vincula una cuenta con nombre, slug y biografía elegidos para publicar. El estado inicial es privado. |
+| `blog.AuthorProfile` | Perfil público voluntario. Vincula una cuenta con nombre, slug y biografía elegidos para publicar. El estado inicial es privado. [Migración](../../blandskron/blog/migrations/0015_public_author_profile.py) |
 | `blog.Post` | Proyección del blog. Conserva título, slug único, contenido Markdown, autor, fechas y etiquetas. `withdrawn_at` registra cuándo se retiró de la web. La lista admite `q`, `category`, `tag` y `page`. |
 | Proyectos | El registro versionado en Python contiene slugs, estado, tecnologías y enlaces. La portada y las fichas lo consumen sin una tabla de base de datos. [Registro](../../blandskron/landing/portfolio.py) |
 
@@ -41,7 +41,9 @@ El blog ofrece `/blog/temas/categoria/<slug>/` y `/blog/temas/etiqueta/<slug>/` 
 | `/credenciales/` | Catálogo público de credenciales con filtros y paginación. |
 | `/terminos-y-condiciones`, `/politica-de-privacidad`, `/politica-de-cookies`, `/accesibilidad` | Páginas legales canónicas. |
 | `/privacidad/` | Ruta histórica que redirige permanentemente a `/politica-de-privacidad`. |
-| `/robots.txt`, `/sitemap.xml`, `/llm.txt`, `/humans.txt`, `/.well-known/security.txt` | Índices y archivos públicos legibles por máquinas. |
+| `/robots.txt`, `/sitemap.xml`, `/llm.txt`, `/llms.txt`, `/humans.txt`, `/.well-known/security.txt` | Índices y archivos públicos legibles por máquinas. |
+| `/.well-known/blandskron-editorial.json`, `/editorial/draft.schema.json` | Manifiesto editorial público y esquema JSON del borrador. |
+| `/api/editorial/v1/`, `/mcp` | API REST y endpoint MCP del agente editorial. Requieren clave bearer y la bandera del entorno. [OpenAPI](../editorial/drafts.v1.openapi.json) |
 | `/blandskron-panel/`, `/mantenimiento/`, `/offline/` | Administración y pantallas operativas. |
 
 Fuente de verdad. [Rutas del sitio](../../blandskron/blandskron/urls.py) · [Landing](../../blandskron/landing/urls.py) · [Blog](../../blandskron/blog/urls.py)
@@ -57,7 +59,7 @@ Los enlaces web externos abren una pestaña nueva con `noopener noreferrer`. Enl
 - `templates/errors/`: respuestas 403, 404, 500 y 503.
 - `templates/errors/offline.html`: pantalla independiente para pérdida de conexión.
 
-`templates/landing/base.html` se conserva como compatibilidad para templates antiguos; el layout activo es `templates/base.html`.
+El layout activo es `templates/base.html`. Ningún template extiende `templates/landing/base.html`.
 
 ## Catálogo de credenciales
 

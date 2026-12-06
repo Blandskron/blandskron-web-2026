@@ -9,7 +9,7 @@ Django carga variables del proceso y del `.env` junto a `manage.py`. Usa [exampl
 | Django | `DJANGO_DEBUG` está desactivado por defecto. Con debug desactivado, definir `DJANGO_SECRET_KEY` y `DJANGO_ALLOWED_HOSTS` para servir el sitio. |
 | Panel | `DJANGO_ADMIN_PATH` define la ruta relativa del panel. El valor predeterminado es `blandskron-panel`. Django resuelve sus enlaces y la entrada de robots desde esa ruta. |
 | Transporte | `DJANGO_SECURE_SSL_REDIRECT` está activo por defecto fuera del runner de pruebas. Para una vista previa HTTP en loopback, desactivarlo sólo en el proceso local. |
-| SQLite y estáticos | `DJANGO_DB_PATH` controla la ruta de la base. El valor local por defecto es `blandskron/db.sqlite3` y Compose apunta a `/data/db.sqlite3`. WhiteNoise sirve los estáticos recopilados en `STATIC_ROOT`. |
+| SQLite y estáticos | `DJANGO_DB_PATH` controla la ruta de la base. El valor local por defecto es `blandskron/db.sqlite3` y Compose apunta a `/data/db.sqlite3`. Una ruta relativa se resuelve desde el directorio de trabajo del proceso; usa una ruta absoluta para no crear una base vacía al ejecutar comandos desde otra carpeta. WhiteNoise sirve los estáticos recopilados en `STATIC_ROOT`. |
 | Agente editorial | `EDITORIAL_AGENT_STAGING_ENABLED` y `EDITORIAL_AGENT_PRODUCTION_ENABLED` están desactivados por defecto. La audiencia HTTPS termina en `/api/editorial/v1`. La bandera de producción exige el dominio Blandskron y `DJANGO_DEBUG=false`. Para desarrollo nativo, `EDITORIAL_AGENT_ALLOW_LOCAL_HTTP` permite HTTP únicamente con debug activo, audiencia de loopback y peticiones del mismo host por loopback. [Credencial editorial de staging](#credencial-editorial-de-staging) |
 | SMTP | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_SSL`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_SUBJECT_PREFIX`, `EMAIL_TIMEOUT` y `CONTACT_NOTIFY_EMAIL`. El puerto 465 fuerza SSL y desactiva TLS. |
 | Superusuario de Docker | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` y `DJANGO_SUPERUSER_PASSWORD` se leen en el entrypoint cuando corresponde. [Entrypoint](../../docker-entrypoint.sh) |
@@ -37,9 +37,7 @@ Desde la raíz, con el entorno local preparado, ejecuta `docker compose up --bui
 
 Si el problema es una capa de build obsoleta, recompila con `docker compose build --no-cache web` y recrea ese servicio con `docker compose up -d --force-recreate web`.
 
-## Entrega del candidato visual
-
-Revisa la portada, la entrada, ambos temas y las páginas legales contra la [evidencia local](TESTS.md#validación-del-candidato-visual). En staging, registra la versión exacta servida y confirma HTTPS, canónicas y redirecciones, política CSP y rendimiento de la entrada. Aplica el [ensayo editorial](TESTS.md#preparación-de-lanzamiento-editorial) en el entorno aislado. Conserva la aprobación explícita del propietario antes del despliegue de producción.
+## Contenido y migraciones
 
 La portada y las fichas de proyectos se editan en los parciales y el [registro de proyectos](../../blandskron/landing/portfolio.py). Las credenciales y los artículos se administran en Django con sus flujos respectivos. [Sistema de diseño](../../.agents/skills/blandskron-design-system/SKILL.md) · [Credenciales profesionales](#catálogo-de-credenciales-profesionales) · [Panel editorial](#revisión-y-publicación-en-el-panel)
 
@@ -49,7 +47,7 @@ Antes de aplicar una migración, conserva la versión anterior y un respaldo con
 
 - **Base o estáticos.** Comprobar migraciones y recopilación según [Pruebas](TESTS.md).
 - **SMTP.** Revisar puerto, modo de cifrado y destinatario configurado con datos de prueba. [Configuración](#configuración-y-variables-de-entorno) · [Seguridad](SECURITY.md)
-- **Producción.** El propietario confirmó cPanel y la consulta pública observó LiteSpeed. Quedan por confirmar el runtime y la revisión activos, el procedimiento de publicación y reinicio, la observabilidad y el respaldo efectivo. [Roadmap](../ROADMAP.md#accesibilidad-qa-y-operación-en-staging--producción)
+- **Staging y producción.** Se alojan en cPanel y los opera el propietario de forma manual: despliegue, cron de `publish_due_articles`, respaldos, proxy y cabeceras, Search Console y analítica. Los agentes trabajan solo en el entorno local y en Docker.
 
 ## Catálogo de credenciales profesionales
 
@@ -104,7 +102,7 @@ La migración `blog.0014` crea tres grupos. Como superadministrador, abre **Usua
 | **Editorial · Revisor** | Consulta el historial, edita y aprueba borradores, incluidos los que llegaron por REST o MCP. La aprobación cierra la edición de la revisión y retira el acceso del agente. |
 | **Editorial · Publicador** | Consulta la revisión vigente de artículos aprobados o publicados. Publica, programa, reprograma o cancela una revisión aprobada. |
 
-El superadministrador conserva las tres funciones, la aprobación y publicación en una sola acción, el archivo y la restauración, el catálogo de medios privados y las claves de agentes. REST y MCP mantienen el alcance de los borradores propios del agente. [Pruebas de roles](TESTS.md#roles-editoriales-en-django)
+El superadministrador conserva las tres funciones, la aprobación y publicación en una sola acción, el archivo y la restauración, el catálogo de medios privados y las claves de agentes. REST y MCP mantienen el alcance de los borradores propios del agente. [Pruebas](TESTS.md#cobertura-por-módulo)
 
 ## Revisión y publicación en el panel
 
@@ -141,7 +139,7 @@ El comando vuelve a comprobar la revisión y el permiso de publicar de la person
 
 En el panel, abre **Artículos** y selecciona una publicación. **Archivar publicación** la retira del blog, devuelve `404` en su URL y cancela cualquier publicación programada pendiente. Puedes consultar las revisiones y previsualizarlas desde el panel. **Restaurar como borrador** copia la última versión publicada y deja privada la nueva revisión. Cuando esté lista, aprueba y publica desde el panel para recuperar la misma URL. La programación cancelada queda en el historial y puedes programar la revisión restaurada una vez aprobada.
 
-En staging, verifica que el proxy y sus cachés dejen de servir el artículo, el listado, el sitemap y los feeds anteriores al archivo. Comprueba también que la URL vuelva a servir la revisión correcta tras publicar de nuevo. Si hay publicaciones archivadas, una versión anterior del código que ignore `withdrawn_at` podría volver a mostrarlas. Para revertir la aplicación en ese estado, usa una versión compatible con la retirada o mantén el sitio fuera de servicio durante la recuperación hasta verificar la visibilidad esperada. [Validación](TESTS.md#archivo-y-restauración-editorial)
+En staging, verifica que el proxy y sus cachés dejen de servir el artículo, el listado, el sitemap y los feeds anteriores al archivo. Comprueba también que la URL vuelva a servir la revisión correcta tras publicar de nuevo. Si hay publicaciones archivadas, una versión anterior del código que ignore `withdrawn_at` podría volver a mostrarlas. Para revertir la aplicación en ese estado, usa una versión compatible con la retirada o mantén el sitio fuera de servicio durante la recuperación hasta verificar la visibilidad esperada. [Pruebas](TESTS.md#cobertura-por-módulo)
 
 ## Migración del almacenamiento editorial
 
@@ -163,4 +161,4 @@ La migración `blog.0011` incorpora los artículos históricos con URL válida a
 4. Compara los cambios posteriores al punto restaurado, incluidas publicaciones y revocaciones de claves. Verifica las revocaciones antes de reabrir MCP o REST y revisa las fechas y autorizaciones de los trabajos pendientes antes de reactivar el ejecutor. Evita aplicar automáticamente trabajos vencidos hasta completar esa conciliación.
 5. Valida por HTTPS panel, rutas históricas, listado, búsqueda, sitemap, feeds y acceso a borradores desde los clientes acordados. Registra el tiempo desde el inicio de la recuperación hasta el servicio verificado y qué escrituras posteriores al respaldo requieren recuperación manual. Conserva una ruta de regreso a la versión candidata y la autorización del responsable.
 
-El ensayo local usa datos sintéticos y TLS directo en Gunicorn. El procedimiento debe repetirse con el proxy, el runtime y el mecanismo de respaldo efectivos de staging. [Validación del ciclo 10](TESTS.md#preparación-de-lanzamiento-editorial)
+El ensayo local usa datos sintéticos y TLS directo en Gunicorn. [Ensayo editorial local](TESTS.md#ensayo-editorial-local)
