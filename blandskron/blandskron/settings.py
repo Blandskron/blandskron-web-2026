@@ -179,7 +179,8 @@ WSGI_APPLICATION = 'blandskron.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.getenv('DJANGO_DB_PATH') or str(BASE_DIR / 'db.sqlite3'),
+        # A relative path is resolved next to manage.py, whatever the working directory.
+        'NAME': str(BASE_DIR / (os.getenv('DJANGO_DB_PATH', '').strip() or 'db.sqlite3')),
     }
 }
 

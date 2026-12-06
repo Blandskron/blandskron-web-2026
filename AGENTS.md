@@ -21,7 +21,7 @@ Python 3.13 en Docker, Django 6.0.11, SQLite, SMTP, WhiteNoise, Gunicorn y Docke
 
 Puedes modificar código, templates, estilos y documentación dentro del alcance explícito de la tarea. No expongas valores de `.env`, secretos, contraseñas, datos de contacto reales ni bases de datos locales.
 
-Staging, producción y cPanel quedan fuera del alcance de los agentes; los opera el propietario de forma manual. Requiere aprobación humana: cambios de infraestructura o despliegue productivo, rotación o publicación de secretos, eliminación de migraciones, cambios de licencias, historial Git, permisos o volúmenes persistentes.
+Producción y cPanel quedan fuera del alcance de los agentes de desarrollo; los opera el propietario de forma manual. Requiere aprobación humana: cambios de infraestructura o despliegue productivo, rotación o publicación de secretos, eliminación de migraciones, cambios de licencias, historial Git, permisos o volúmenes persistentes.
 
 ## Comandos reales
 
