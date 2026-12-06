@@ -16,6 +16,14 @@
   const logoUrl = document.currentScript.dataset.introLogo;
   if (!logoUrl) return;
 
+  // Play the intro once per browser session; later visits load the page directly.
+  const seenKey = "blandskron-intro-seen";
+  try {
+    if (sessionStorage.getItem(seenKey)) return;
+  } catch (error) {
+    // Storage may be blocked; the intro still plays.
+  }
+
   const holdMs = 7000;
   const exitMs = 200;
   const logo = new Image();
@@ -76,6 +84,11 @@
     intro.style.setProperty("--intro-hold", `${holdMs}ms`);
     intro.hidden = false;
     root.classList.replace("intro-loading", "intro-active");
+    try {
+      sessionStorage.setItem(seenKey, "1");
+    } catch (error) {
+      // Without storage the intro plays again on the next visit.
+    }
     window.clearTimeout(watchdog);
     // Start the hold after the logo had a frame to paint. A watchdog also
     // releases the page if rendering callbacks are suspended.
