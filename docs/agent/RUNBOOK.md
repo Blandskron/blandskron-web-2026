@@ -39,14 +39,28 @@ Si el problema es una capa de build obsoleta, recompila con `docker compose buil
 
 ## Actualización en cPanel
 
-La realiza el propietario de forma manual. Los agentes no intervienen en cPanel.
+La carpeta `blandskron/` es la aplicación completa que corre en cPanel: arranca con [passenger_wsgi.py](../../blandskron/passenger_wsgi.py) y usa su `.env`, `db_blandskron.sqlite3` y `staticfiles/`. Los agentes de desarrollo no intervienen en cPanel.
 
-1. Respalda la base de producción con la API de respaldo de SQLite y comprueba `PRAGMA integrity_check` en la copia. [Restauración y reversión](#restauración-y-reversión-editorial)
-2. Sube el código de `main` junto con `blandskron/.env` y `blandskron/db_blandskron.sqlite3`; el `.env` local es el de producción y la base local reemplaza a la del servidor. Antes de subir, deja comentado el bloque de desarrollo local del `.env`. No subas `env/` ni `staticfiles/`. Instala `blandskron/requirements.txt` en el entorno Python de la aplicación.
-3. Desde `blandskron/`, ejecuta `python manage.py migrate`, `python manage.py collectstatic --noinput` y `python manage.py check --deploy`.
-4. Reinicia la aplicación. WhiteNoise sirve los estáticos con hash en el nombre, así que los navegadores reciben los archivos nuevos; purga solo la caché de páginas del proxy si la hay.
-5. Mantén el cron de `publish_due_articles` por minuto y verifica portada, blog, `/credenciales/`, sitemap, feeds y el panel por HTTPS.
-6. Verifica el agente editorial: `https://www.blandskron.com/.well-known/blandskron-editorial.json` debe listar las URLs con `www`, y una petición con la clave a `https://www.blandskron.com/api/editorial/v1/context` debe responder `200`. Un `401` con una clave vigente indica que el servidor no está pasando la cabecera `Authorization` a Django.
+### Preparar en local
+
+Antes de cada subida, desde `blandskron/` y con el bloque de desarrollo del `.env` comentado:
+
+```powershell
+python manage.py migrate
+python manage.py collectstatic --noinput --clear
+python manage.py check --deploy
+```
+
+`migrate` deja la base local con el esquema final. `collectstatic` genera `staticfiles/` con nombres con hash y su manifiesto, que WhiteNoise necesita con debug desactivado. Detén el servidor local antes de copiar la base.
+
+### Subir y reiniciar
+
+1. Respalda la base del servidor si quieres conservar una copia: la base local la reemplaza.
+2. Copia la carpeta `blandskron/` completa, incluidos `.env`, `db_blandskron.sqlite3` y `staticfiles/`. La carpeta `env/` de la raíz del repositorio no se sube.
+3. Instala las dependencias en el entorno Python de la aplicación: `pip install -r requirements.txt`.
+4. Reinicia la aplicación desde **Setup Python App**.
+
+El cron de `publish_due_articles` por minuto se configura una sola vez en cPanel. Después de reiniciar, verifica portada, blog, `/credenciales/` y el panel por HTTPS. Para el agente editorial, `https://www.blandskron.com/.well-known/blandskron-editorial.json` debe listar las URLs con `www` y una petición con la clave a `https://www.blandskron.com/api/editorial/v1/context` debe responder `200`. Un `401` con una clave vigente indica que el servidor no pasa la cabecera `Authorization` a Django.
 
 ## Contenido y migraciones
 
