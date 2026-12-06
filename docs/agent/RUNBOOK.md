@@ -33,9 +33,19 @@ La vista previa está en `http://127.0.0.1:8000/`. Si la petición local pasa a 
 
 ## Docker Compose
 
-Desde la raíz, con el entorno local preparado, ejecuta `docker compose up --build`. Compose publica el puerto 8000 y persiste la base en un volumen. El entrypoint aplica migraciones, recopila estáticos y arranca Gunicorn con tres workers. [Compose](../../docker-compose.yml) · [Entrypoint](../../docker-entrypoint.sh)
+Desde la raíz, con el entorno local preparado, ejecuta `docker compose up --build`. Compose carga `blandskron/.env`, publica el puerto 8000 solo en `127.0.0.1` y persiste la base (`sqlite_data`) y los estáticos recopilados (`static_volume`) en volúmenes. El entrypoint aplica migraciones, recopila estáticos y arranca Gunicorn con tres workers. [Compose](../../docker-compose.yml) · [Entrypoint](../../docker-entrypoint.sh)
 
 Si el problema es una capa de build obsoleta, recompila con `docker compose build --no-cache web` y recrea ese servicio con `docker compose up -d --force-recreate web`.
+
+## Actualización en cPanel
+
+La realiza el propietario de forma manual. Los agentes no intervienen en cPanel.
+
+1. Respalda la base de producción con la API de respaldo de SQLite y comprueba `PRAGMA integrity_check` en la copia. [Restauración y reversión](#restauración-y-reversión-editorial)
+2. Sube el código de `main`, sin `.env`, bases SQLite, `env/` ni `staticfiles/`. Instala `blandskron/requirements.txt` en el entorno Python de la aplicación.
+3. Desde `blandskron/`, ejecuta `python manage.py migrate`, `python manage.py collectstatic --noinput` y `python manage.py check --deploy` con la configuración de producción. Usa una ruta absoluta en `DJANGO_DB_PATH`.
+4. Reinicia la aplicación. WhiteNoise sirve los estáticos con hash en el nombre, así que los navegadores reciben los archivos nuevos; purga solo la caché de páginas del proxy si la hay.
+5. Mantén el cron de `publish_due_articles` por minuto y verifica portada, blog, `/credenciales/`, sitemap, feeds y el panel por HTTPS.
 
 ## Contenido y migraciones
 
