@@ -81,19 +81,20 @@ EDITORIAL_AGENT_ALLOW_LOCAL_HTTP=false
 
 La API solo atiende HTTPS en `www.blandskron.com`: una petición a `blandskron.com` sin `www` se rechaza con `403`. Al agente le entregas la clave y la URL `https://www.blandskron.com`; con ella descubre el manifiesto, MCP y REST. Lo que escribe queda como borrador privado hasta que lo apruebes y publiques desde el panel. [Revisión y publicación](#revisión-y-publicación-en-el-panel)
 
-El superadministrador activo tiene acceso a **Agentes editoriales** y **Claves API editoriales** por su rol. En **Claves API editoriales → Añadir**, selecciona un agente con un autor responsable activo, indica la vigencia y copia la clave. También puedes emitirla desde la ficha del agente. El valor completo se muestra una sola vez y la base conserva su huella. Entrega la clave mediante el almacén de credenciales del agente. El agente la envía como `Authorization: Bearer <clave>`. Para retirarla, selecciona su ID y ejecuta **Revocar las claves API seleccionadas**.
+El superadministrador activo tiene acceso a **Agentes editoriales** y **Claves API editoriales** por su rol. En **Claves API editoriales → Añadir**, selecciona un agente con un autor responsable activo, elige la vigencia y copia la clave. Las opciones son 1 hora, 24 horas, 7, 15 o 30 días, o **Sin caducidad**: usa una clave temporal para un agente en prueba y una sin caducidad solo para un agente de confianza, que sirve hasta que la revoques. También puedes emitirla desde la ficha del agente. El valor completo se muestra una sola vez y la base conserva su huella. Entrega la clave mediante el almacén de credenciales del agente. El agente la envía como `Authorization: Bearer <clave>`. Para retirarla, selecciona su ID y ejecuta **Revocar las claves API seleccionadas**.
 
 El panel permite preparar claves cuando hay una audiencia configurada y muestra si el servicio está desactivado. La configuración de la audiencia determina dónde podrá usarse la clave. La revocación está disponible mientras el servicio está desactivado y también para claves emitidas en una audiencia anterior de la misma base.
 
-El sitio enlaza el manifiesto público `/.well-known/blandskron-editorial.json` desde el HTML y desde `/llms.txt`. El manifiesto contiene la URL de MCP y las rutas REST, la guía y el esquema de borrador. Con la clave, el agente consulta el contexto para elegir categoría y etiquetas y luego guarda su borrador. Cada creación o edición por REST lleva una cabecera `Idempotency-Key` válida según el esquema. [Contrato OpenAPI de REST](../editorial/drafts.v1.openapi.json)
+El sitio enlaza el manifiesto público `/.well-known/blandskron-editorial.json` desde el HTML y desde `/llms.txt`. El manifiesto contiene la URL de MCP y las rutas REST, la guía y el esquema de borrador. Con la clave, el agente consulta el contexto para elegir categoría y etiquetas y luego guarda su borrador. Cada creación o edición por REST lleva una cabecera `Idempotency-Key` válida según el [esquema del borrador](../../blandskron/blog/schemas/drafts.v1.schema.json).
 
 Desde `blandskron/`, la persona operadora también puede emitir una credencial para un principal editorial.
 
 ```powershell
-python manage.py editorial_agent issue agente-editorial --author-id 42 --ttl-hours 24
+python manage.py editorial_agent issue agente-editorial --author-id 42 --ttl-hours 168
+python manage.py editorial_agent issue agente-de-confianza --author-id 42 --no-expiry
 ```
 
-La vigencia predeterminada es de 24 horas y el máximo es de siete días (168 horas), también en producción: al vencer, emite una clave nueva para el mismo agente. El comando muestra el bearer una vez en la salida estándar y escribe su identificador y vencimiento en la salida de diagnóstico. Entregar el bearer al agente por un canal seguro y conservar el identificador para revocarlo. Usar una terminal privada y evitar que la salida estándar acabe en registros. La base guarda la huella del bearer.
+`--ttl-hours` acepta de 1 a 720 horas (30 días) y vale 24 si se omite. `--no-expiry` emite una clave sin caducidad. Al vencer una clave temporal, emite otra para el mismo agente; sus borradores siguen siendo suyos. El comando muestra el bearer una vez en la salida estándar y escribe su identificador y vencimiento en la salida de diagnóstico. Entregar el bearer al agente por un canal seguro y conservar el identificador para revocarlo. Usar una terminal privada y evitar que la salida estándar acabe en registros. La base guarda la huella del bearer.
 
 ```powershell
 python manage.py editorial_agent revoke <id-de-credencial>
@@ -165,6 +166,8 @@ La migración `blog.0007` añade decisiones de aprobación y publicación, atrib
 Las migraciones `blog.0008` y `blog.0009` añaden categorías y clasifican publicaciones históricas con etiquetas reconocidas. Si una publicación histórica carece de una coincidencia, conserva la categoría vacía. Para artículos del nuevo flujo, selecciona la categoría en **Artículos editoriales** y publica la revisión. El índice de cada artículo se genera a partir del Markdown. [Migración de categorías](../../blandskron/blog/migrations/0009_seed_categories.py)
 
 La migración `blog.0010` crea la cola de publicación con un trabajo pendiente como máximo por artículo. Incluye la tabla en el respaldo antes de revertirla. [Migración de programación](../../blandskron/blog/migrations/0010_publication_jobs.py)
+
+La migración `blog.0016` permite claves API sin caducidad. Para revertirla, revoca y elimina antes las claves sin vencimiento, porque la columna vuelve a ser obligatoria.
 
 La migración `blog.0011` incorpora los artículos históricos con URL válida al panel unificado. Conserva los IDs y slugs públicos y registra la versión pública actual en el historial cuando difiere del snapshot anterior. Revertir la migración conserva los historiales creados. [Migración de unificación](../../blandskron/blog/migrations/0011_unify_editorial_admin.py)
 

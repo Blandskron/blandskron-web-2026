@@ -16,6 +16,8 @@ Las migraciones nuevas deben preservar los datos existentes. Para corregir model
 
 ## Almacenamiento editorial privado
 
+`EditorialAgentCredential` guarda la huella SHA-256 de la API key, la audiencia, la fecha de emisión, el vencimiento y la revocación. Un vencimiento vacío significa que la clave no caduca y sirve hasta que se revoca. [Migración](../../blandskron/blog/migrations/0016_credential_optional_expiry.py)
+
 Los servicios de borrador guardan `EditorialArticle` y sus `ArticleRevision` en tablas privadas. Cada artículo editorial tiene un UUID estable, un principal propietario, un autor responsable y el número de revisión de trabajo. Las revisiones guardan el Markdown y los metadatos del contrato con versión, actor y fecha. Una edición efectiva añade una revisión. `DraftMutation` registra durante la ventana de idempotencia de 24 horas la huella de la solicitud y el resultado. El estado, la propiedad y la revisión esperada se verifican antes de escribir. [Servicios](../../blandskron/blog/drafts.py) · [API REST](../../blandskron/blog/editorial_api.py) · [Esquema JSON](../../blandskron/blog/schemas/drafts.v1.schema.json)
 
 El listado, la búsqueda, el detalle y el sitemap leen `Post`. Un slug propuesto en un borrador sigue privado aunque coincida con uno público. La migración `0005` copia una revisión inicial de cada `Post` existente y enlaza su proyección original. Preserva sus IDs, slugs, etiquetas y fechas. Identifica los registros históricos sin slug válido y registra su revisión sin marcarla como publicada. Los artículos históricos se siguen administrando desde **Artículos**. [Migración de datos](../../blandskron/blog/migrations/0005_snapshot_legacy_posts.py)
@@ -43,7 +45,7 @@ El blog ofrece `/blog/temas/categoria/<slug>/` y `/blog/temas/etiqueta/<slug>/` 
 | `/privacidad/` | Ruta histórica que redirige permanentemente a `/politica-de-privacidad`. |
 | `/robots.txt`, `/sitemap.xml`, `/llm.txt`, `/llms.txt`, `/humans.txt`, `/.well-known/security.txt` | Índices y archivos públicos legibles por máquinas. |
 | `/.well-known/blandskron-editorial.json`, `/editorial/draft.schema.json` | Manifiesto editorial público y esquema JSON del borrador. |
-| `/api/editorial/v1/`, `/mcp` | API REST y endpoint MCP del agente editorial. Requieren clave bearer y la bandera del entorno. [OpenAPI](../editorial/drafts.v1.openapi.json) |
+| `/api/editorial/v1/`, `/mcp` | API REST y endpoint MCP del agente editorial. Requieren clave bearer y la bandera del entorno. El contrato del borrador es el [esquema JSON](../../blandskron/blog/schemas/drafts.v1.schema.json), servido en `/editorial/draft.schema.json`. |
 | `/blandskron-panel/`, `/mantenimiento/`, `/offline/` | Administración y pantallas operativas. |
 
 Fuente de verdad. [Rutas del sitio](../../blandskron/blandskron/urls.py) · [Landing](../../blandskron/landing/urls.py) · [Blog](../../blandskron/blog/urls.py)

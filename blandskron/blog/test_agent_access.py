@@ -204,3 +204,29 @@ class EditorialAgentAccessTests(TestCase):
         self.assertNotIn(token, metadata.getvalue())
         self.assertIn(str(credential.pk), metadata.getvalue())
         self.assertEqual(self.request_probe("create_draft", token=token).status_code, 201)
+
+    def test_owner_chooses_a_lifetime_up_to_thirty_days_or_no_expiry(self):
+        _, month_token = issue_staging_credential(self.agent, 30 * 24)
+        month = EditorialAgentCredential.objects.latest("issued_at")
+        self.assertAlmostEqual(month.expires_at - month.issued_at, timedelta(days=30), delta=timedelta(seconds=5))
+        self.assertEqual(self.request_probe("create_draft", token=month_token).status_code, 201)
+        with self.assertRaises(ValueError):
+            issue_staging_credential(self.agent, 30 * 24 + 1)
+
+        output, metadata = StringIO(), StringIO()
+        call_command(
+            "editorial_agent", "issue", "trusted-agent", "--author-id", str(self.author.pk),
+            "--no-expiry", stdout=output, stderr=metadata,
+        )
+        token = output.getvalue().strip()
+        credential = EditorialAgentCredential.objects.get(agent__label="trusted-agent")
+        self.assertIsNone(credential.expires_at)
+        self.assertIn("expires never", metadata.getvalue())
+        self.assertEqual(self.request_probe("create_draft", token=token).status_code, 201)
+        with self.assertRaises(CommandError):
+            call_command(
+                "editorial_agent", "issue", "trusted-agent", "--author-id", str(self.author.pk),
+                "--ttl-hours", "721", stdout=StringIO(), stderr=StringIO(),
+            )
+        EditorialAgentCredential.objects.filter(pk=credential.pk).update(revoked_at=timezone.now())
+        self.assertEqual(self.request_probe("create_draft", token=token).status_code, 401)

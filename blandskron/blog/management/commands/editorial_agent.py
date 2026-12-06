@@ -17,14 +17,16 @@ from blog.models import EditorialAgent, EditorialAgentCredential
 
 
 class Command(BaseCommand):
-    help = "Issue or revoke a draft-only bearer credential in staging."
+    help = "Issue or revoke a draft-only bearer credential for the editorial agent."
 
     def add_arguments(self, parser):
         subcommands = parser.add_subparsers(dest="action", required=True)
         issue = subcommands.add_parser("issue")
         issue.add_argument("label")
         issue.add_argument("--author-id", type=int, required=True)
-        issue.add_argument("--ttl-hours", type=int, default=24)
+        lifetime = issue.add_mutually_exclusive_group()
+        lifetime.add_argument("--ttl-hours", type=int, default=24)
+        lifetime.add_argument("--no-expiry", action="store_true", help="Issue a key that is valid until revoked.")
         revoke = subcommands.add_parser("revoke")
         revoke.add_argument("credential_id", type=UUID)
 
@@ -35,8 +37,10 @@ class Command(BaseCommand):
             raise CommandError("The editorial agent is disabled in this environment.") from error
 
         if options["action"] == "issue":
-            credential, token = self.issue(options["label"], options["author_id"], options["ttl_hours"])
-            self.stderr.write(f"Credential ID: {credential.pk} (expires {credential.expires_at.isoformat()})")
+            ttl_hours = None if options["no_expiry"] else options["ttl_hours"]
+            credential, token = self.issue(options["label"], options["author_id"], ttl_hours)
+            expires = credential.expires_at.isoformat() if credential.expires_at else "never"
+            self.stderr.write(f"Credential ID: {credential.pk} (expires {expires})")
             self.stdout.write(token)
             return
 
@@ -52,7 +56,7 @@ class Command(BaseCommand):
             validate_slug(label)
         except ValidationError as error:
             raise CommandError("Use a valid agent label.") from error
-        if len(label) > 100 or not 1 <= ttl_hours <= MAX_CREDENTIAL_HOURS:
+        if len(label) > 100 or (ttl_hours is not None and not 1 <= ttl_hours <= MAX_CREDENTIAL_HOURS):
             raise CommandError(f"Use a label of up to 100 characters and a lifetime of 1–{MAX_CREDENTIAL_HOURS} hours.")
         author = get_user_model().objects.filter(pk=author_id, is_active=True).first()
         if author is None:

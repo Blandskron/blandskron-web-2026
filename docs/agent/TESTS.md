@@ -17,7 +17,7 @@ Desde la raíz también funciona `docker compose run --rm --no-deps --entrypoint
 | `blog.tests`, `blog.test_integration` | Listado, detalle, búsqueda, etiquetas, Markdown saneado, enlaces, recursos del artículo y registros no enrutables en el sitemap. |
 | `blog.test_public_discovery` | Relacionados, umbral de tres artículos por tema, exclusión de archivados y paginación de temas y autores. |
 | `blog.test_public_seo` | Canónicas, indexación, JSON-LD, sitemap y feeds leyendo solo la proyección pública y respetando los perfiles de autor. |
-| `blog.test_agent_access`, `blog.test_drafts` | Credenciales revocables, permisos por recurso, borradores, revisiones e idempotencia. |
+| `blog.test_agent_access`, `blog.test_drafts` | Credenciales revocables con vigencia de hasta 30 días o sin caducidad, permisos por recurso, borradores, revisiones e idempotencia. |
 | `blog.test_editorial_api`, `blog.test_editorial_mcp` | REST v1 y MCP con la misma clave, límites del agente y recorrido agente → aprobación → publicación programada sin duplicados. |
 | `blog.test_editorial_workflow` | Panel: roles delegados, aprobación, agenda, archivo y restauración, comparación de revisiones y medios privados. |
 

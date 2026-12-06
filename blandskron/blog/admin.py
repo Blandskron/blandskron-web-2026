@@ -19,6 +19,7 @@ from django.http import Http404, HttpResponseNotAllowed, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import format_html
 
 from .agent_access import (
@@ -143,8 +144,20 @@ class IssueCredentialForm(forms.Form):
         label="Agente editorial",
         queryset=EditorialAgent.objects.filter(is_active=True, author__is_active=True).order_by("label"),
     )
-    ttl_hours = forms.IntegerField(
-        label="Vigencia en horas", min_value=1, max_value=MAX_CREDENTIAL_HOURS, initial=24,
+    NO_EXPIRY = "never"
+    ttl_hours = forms.TypedChoiceField(
+        label="Vigencia",
+        choices=(
+            ("1", "1 hora"),
+            ("24", "24 horas"),
+            ("168", "7 días"),
+            ("360", "15 días"),
+            (str(MAX_CREDENTIAL_HOURS), "30 días"),
+            (NO_EXPIRY, "Sin caducidad"),
+        ),
+        coerce=lambda value: None if value == IssueCredentialForm.NO_EXPIRY else int(value),
+        initial="24",
+        help_text="Una clave sin caducidad sirve hasta que la revoques. Úsala solo con agentes de confianza.",
     )
 
     def __init__(self, *args, agent=None, **kwargs):
@@ -203,9 +216,9 @@ class EditorialAgentAdmin(EditorialSuperuserAdmin):
 
 @admin.register(EditorialAgentCredential)
 class EditorialAgentCredentialAdmin(EditorialSuperuserAdmin):
-    list_display = ("id", "agent", "audience", "issued_at", "expires_at", "revoked_at", "is_current")
+    list_display = ("id", "agent", "audience", "issued_at", "expiry", "revoked_at", "is_current")
     list_select_related = ("agent__author",)
-    fields = ("id", "agent", "audience", "issued_at", "expires_at", "revoked_at")
+    fields = ("id", "agent", "audience", "issued_at", "expiry", "revoked_at")
     readonly_fields = fields
     actions = ("revoke_selected",)
 
@@ -218,13 +231,19 @@ class EditorialAgentCredentialAdmin(EditorialSuperuserAdmin):
     def add_view(self, request, form_url="", extra_context=None):
         return self.issue_credential_view(request)
 
+    @admin.display(description="Vence", ordering="expires_at")
+    def expiry(self, credential):
+        if credential.expires_at is None:
+            return "Sin caducidad"
+        return date_format(timezone.localtime(credential.expires_at), "DATETIME_FORMAT")
+
     @admin.display(boolean=True, description="Utilizable")
     def is_current(self, credential):
         return (
             editorial_service_enabled()
             and credential.audience == settings.EDITORIAL_AGENT_AUDIENCE
             and credential.revoked_at is None
-            and credential.expires_at > timezone.now()
+            and (credential.expires_at is None or credential.expires_at > timezone.now())
             and credential.agent.is_active
             and credential.agent.author.is_active
         )

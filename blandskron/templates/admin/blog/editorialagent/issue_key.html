@@ -12,7 +12,7 @@
     <p><label for="editorial-token">Clave API</label></p>
     <p><textarea id="editorial-token" cols="60" rows="2" readonly spellcheck="false" autocomplete="off">{{ token }}</textarea></p>
     <p>ID de la clave <code>{{ credential.pk }}</code></p>
-    <p>Vence el {{ credential.expires_at|date:"DATETIME_FORMAT" }}.</p>
+    {% if credential.expires_at %}<p>Vence el {{ credential.expires_at|date:"DATETIME_FORMAT" }}.</p>{% else %}<p>No caduca: sirve hasta que la revoques.</p>{% endif %}
     <p><a href="{% url 'admin:blog_editorialagentcredential_changelist' %}">Administrar claves API editoriales</a></p>
     <p>Comparte la clave mediante el almacén de credenciales del agente. El sitio publica la <a href="{% url 'editorial_manifest' %}">guía de conexión y escritura</a>.</p>
   {% else %}

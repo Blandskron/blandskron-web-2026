@@ -158,6 +158,25 @@ class EditorialApiTests(TestCase):
             self.assertIsNotNone(credential.revoked_at)
         self.assertEqual(self.post_draft(token).status_code, 401)
 
+    def test_panel_offers_fixed_lifetimes_and_no_expiry(self):
+        panel = self.client_class()
+        panel.force_login(self.superuser)
+        issue = reverse("admin:blog_editorialagentcredential_add")
+        form = panel.get(issue, secure=True)
+        for label in ("7 días", "15 días", "30 días", "Sin caducidad"):
+            self.assertContains(form, label)
+        issued = panel.post(issue, {"agent": self.agent.pk, "ttl_hours": "never"}, secure=True,
+                            headers=csrf_headers(panel, issue))
+        self.assertContains(issued, "No caduca")
+        token = re.search(r'id="editorial-token"[^>]*>(bk_stg_[A-Za-z0-9_-]+)</textarea>', issued.content.decode()).group(1)
+        credential = EditorialAgentCredential.objects.filter(agent=self.agent).latest("issued_at")
+        self.assertIsNone(credential.expires_at)
+        self.assertContains(panel.get(reverse("admin:blog_editorialagentcredential_changelist"), secure=True), "Sin caducidad")
+        self.assertEqual(self.post_draft(token, key="testing-no-expiry-001").status_code, 201)
+        rejected = panel.post(issue, {"agent": self.agent.pk, "ttl_hours": "9999"}, secure=True,
+                              headers=csrf_headers(panel, issue))
+        self.assertNotContains(rejected, 'id="editorial-token"')
+
     @override_settings(EDITORIAL_AGENT_STAGING_ENABLED=False, EDITORIAL_AGENT_AUDIENCE="")
     def test_panel_reports_missing_audience_as_configuration(self):
         self.client.force_login(self.superuser)

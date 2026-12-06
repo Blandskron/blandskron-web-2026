@@ -133,7 +133,7 @@ class EditorialAgentCredential(models.Model):
     audience = models.CharField(max_length=255)
     token_digest = models.CharField(max_length=64, unique=True, editable=False)
     issued_at = models.DateTimeField(auto_now_add=True)
-    expires_at = models.DateTimeField()
+    expires_at = models.DateTimeField(null=True, blank=True, help_text="Vacío si la clave no caduca.")
     revoked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

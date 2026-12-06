@@ -7,6 +7,7 @@ from datetime import timedelta
 from uuid import UUID
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import EditorialAgent, EditorialAgentCredential
@@ -18,7 +19,7 @@ _REQUIRED_GRANT = {
     "get_draft": "can_read_drafts",
     "update_draft": "can_write_drafts",
 }
-MAX_CREDENTIAL_HOURS = 168
+MAX_CREDENTIAL_HOURS = 30 * 24
 
 
 class AgentAccessDenied(Exception):
@@ -48,13 +49,14 @@ def staging_audience() -> str:
 
 
 def issue_staging_credential(
-    agent: EditorialAgent, ttl_hours: int, *, allow_disabled: bool = False,
+    agent: EditorialAgent, ttl_hours: int | None, *, allow_disabled: bool = False,
 ) -> tuple[EditorialAgentCredential, str]:
     audience = settings.EDITORIAL_AGENT_AUDIENCE if allow_disabled else staging_audience()
     if not audience:
         raise AgentAccessDenied(401, "invalid_token")
-    if not 1 <= ttl_hours <= MAX_CREDENTIAL_HOURS:
-        raise ValueError("Credential lifetime is outside the staging limit.")
+    # ``None`` issues a key that never expires; it stays valid until revoked.
+    if ttl_hours is not None and not 1 <= ttl_hours <= MAX_CREDENTIAL_HOURS:
+        raise ValueError("Credential lifetime is outside the allowed limit.")
     if not agent.is_active or not agent.author.is_active:
         raise AgentAccessDenied(403, "forbidden")
 
@@ -63,7 +65,7 @@ def issue_staging_credential(
         agent=agent,
         audience=audience,
         token_digest=hashlib.sha256(token.encode("ascii")).hexdigest(),
-        expires_at=timezone.now() + timedelta(hours=ttl_hours),
+        expires_at=None if ttl_hours is None else timezone.now() + timedelta(hours=ttl_hours),
     )
     return credential, token
 
@@ -85,9 +87,9 @@ def authenticate_agent(authorization: str, *, lock: bool = False) -> EditorialAg
     if lock:
         credentials = credentials.select_for_update()
     credential = credentials.filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()),
         token_digest=hashlib.sha256(token.encode("ascii")).hexdigest(),
         audience=audience,
-        expires_at__gt=timezone.now(),
         revoked_at__isnull=True,
         agent__is_active=True,
         agent__author__is_active=True,
