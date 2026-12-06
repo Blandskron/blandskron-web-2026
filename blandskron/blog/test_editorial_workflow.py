@@ -1,20 +1,24 @@
 from datetime import UTC, datetime, timedelta
-from io import StringIO
+from io import BytesIO, StringIO
+from json import dumps
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
+from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import OperationalError
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from .agent_access import issue_staging_credential
 from .editorial_admin import ScheduleForm
 from .editorial_schedule import MAX_ATTEMPTS, SANTIAGO
-from .editorial_workflow import WorkflowConflict, publish_approved_revision
-from .models import Category, EditorialAgent, EditorialArticle, EditorialDecision, Post, PublicationJob, Tag
+from .editorial_workflow import WorkflowConflict, create_human_draft, publish_approved_revision, save_working_draft
+from .models import Category, EditorialAgent, EditorialArticle, EditorialDecision, MediaAsset, Post, PublicationJob, Tag
 
 
 @override_settings(
@@ -28,7 +32,9 @@ class EditorialWorkspaceTests(TestCase):
         cls.owner = users.objects.create_superuser(username="publishing-owner", password="synthetic-test-only")
         cls.author = users.objects.create_user(username="responsible-author")
         cls.staff = users.objects.create_user(username="staff-editor", is_staff=True)
-        cls.staff.user_permissions.add(*Permission.objects.filter(content_type__model="editorialarticle"))
+        cls.staff.user_permissions.add(*Permission.objects.filter(
+            codename__in=("add_editorialarticle", "change_editorialarticle", "view_editorialarticle", "delete_editorialarticle"),
+        ))
         cls.tag = Tag.objects.create(name="Editorial technology")
         cls.category = Category.objects.create(name="Editorial category", slug="editorial-category")
         agent = EditorialAgent.objects.create(label="source-agent", author=cls.author)
@@ -103,6 +109,102 @@ class EditorialWorkspaceTests(TestCase):
             call_command("publish_due_articles", stdout=output)
         return output.getvalue()
 
+    def grant_role(self, user, role):
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        user.groups.add(Group.objects.get(name=f"Editorial · {role}"))
+        return user
+
+    def test_guest_author_only_manages_own_human_drafts(self):
+        guest = self.grant_role(self.author, "Autor invitado")
+        agent_article, _, _ = self.draft()
+        unrelated = create_human_draft(self.owner, self.owner, {"title": "Otro borrador humano"})
+        agent_revision = agent_article.revisions.get()
+        self.panel.force_login(guest)
+        add_url = reverse("admin:blog_editorialarticle_add")
+        self.assertNotContains(self.panel.get(add_url, secure=True), "Catálogo de medios privados")
+        created = self.panel.post(add_url, {
+            "author": self.owner.pk, "title": "Borrador de invitado", "language": "es-CL", "markdown": "Texto propio",
+        }, secure=True, headers={
+            "Referer": f"https://testserver{add_url}", "X-CSRFToken": self.panel.cookies["csrftoken"].value,
+        })
+        self.assertEqual(created.status_code, 302)
+        article = EditorialArticle.objects.exclude(pk__in=[agent_article.pk, unrelated.pk]).get()
+        revision = article.revisions.get()
+        self.assertEqual((article.author_id, revision.edited_by_id), (guest.pk, guest.pk))
+        listing = self.panel.get(reverse("admin:blog_editorialarticle_changelist"), secure=True)
+        self.assertContains(listing, "Borrador de invitado")
+        self.assertNotContains(listing, "Otro borrador humano")
+        self.assertNotContains(listing, "Private source title")
+        self.assertEqual(self.panel.get(self.workspace(agent_article), secure=True).status_code, 404)
+        self.assertEqual(self.panel.get(self.preview(agent_revision), secure=True).status_code, 404)
+        self.assertEqual(self.panel.get(self.workspace(unrelated), secure=True).status_code, 404)
+        self.assertEqual(self.edit(article, revision).status_code, 302)
+        second = article.revisions.get(number=2)
+        self.assertEqual(self.action(article, "approve", second).status_code, 403)
+        self.assertEqual(self.action(article, "publish", second).status_code, 403)
+        with self.assertRaises(PermissionDenied):
+            create_human_draft(guest, self.owner, {"title": "Autor ajeno"})
+
+    def test_reviewer_and_publisher_do_distinct_work_through_the_panel(self):
+        users = get_user_model()
+        reviewer = self.grant_role(users.objects.create_user(username="reviewer"), "Revisor")
+        publisher = self.grant_role(users.objects.create_user(username="publisher"), "Publicador")
+        article, api_url, _ = self.draft()
+        first = article.revisions.get()
+        self.panel.force_login(publisher)
+        self.assertEqual(self.panel.get(self.workspace(article), secure=True).status_code, 404)
+        self.panel.force_login(reviewer)
+        self.assertEqual(self.panel.get(reverse("admin:blog_editorialarticle_add"), secure=True).status_code, 403)
+        self.assertContains(self.panel.get(self.workspace(article), secure=True), 'value="approve"')
+        self.assertNotContains(self.panel.get(self.workspace(article), secure=True), 'value="approve_publish"')
+        self.assertEqual(self.edit(article, first).status_code, 302)
+        second = article.revisions.get(number=2)
+        self.assertEqual(self.action(article, "approve_publish", second).status_code, 403)
+        self.assertEqual(self.action(article, "approve", second).status_code, 302)
+        self.assertEqual(self.action(article, "publish", second).status_code, 403)
+        self.assertEqual(self.client.get(api_url, secure=True, headers={"Authorization": f"Bearer {self.token}"}).status_code, 404)
+
+        self.panel.force_login(publisher)
+        response = self.panel.get(self.workspace(article), secure=True)
+        self.assertContains(response, 'value="publish"')
+        self.assertNotContains(response, 'value="save"')
+        self.assertNotContains(response, first.payload["title"])
+        self.assertEqual(self.panel.get(self.preview(first), secure=True).status_code, 404)
+        self.assertEqual(self.panel.get(self.preview(second), secure=True).status_code, 200)
+        self.assertEqual(self.action(article, "approve", second).status_code, 403)
+        self.assertEqual(self.action(article, "archive", second).status_code, 403)
+        self.assertEqual(self.panel.get(reverse("admin:blog_mediaasset_changelist"), secure=True).status_code, 403)
+        with self.assertRaises(PermissionDenied):
+            save_working_draft(publisher, article.pk, second.pk, {"title": "Edición improcedente"})
+        due = (timezone.now() + timedelta(days=2)).replace(second=0, microsecond=0)
+        self.assertEqual(self.schedule(article, second, due).status_code, 302)
+        job = article.publication_jobs.get()
+        self.assertEqual(self.action(article, "cancel_schedule", second, job_id=job.pk).status_code, 302)
+        self.assertEqual(self.schedule(article, second, due).status_code, 302)
+        self.assertIn("Publicadas 1", self.run_worker(due))
+        self.assertIn("Publicadas 0", self.run_worker(due))
+        self.assertContains(self.client.get("/blog/agent-draft-url/"), "Human-reviewed body")
+        self.assertEqual(second.decisions.get(action=EditorialDecision.Action.APPROVED).actor, reviewer)
+        self.assertEqual(second.decisions.get(action=EditorialDecision.Action.PUBLISHED).actor, publisher)
+
+    def test_worker_cancels_when_publisher_loses_the_group(self):
+        publisher = self.grant_role(get_user_model().objects.create_user(username="temporary-publisher"), "Publicador")
+        article, _, _ = self.draft()
+        revision = article.revisions.get()
+        self.assertEqual(self.action(article, "approve", revision).status_code, 302)
+        self.panel.force_login(publisher)
+        due = (timezone.now() + timedelta(days=2)).replace(second=0, microsecond=0)
+        self.assertEqual(self.schedule(article, revision, due).status_code, 302)
+        publisher.groups.clear()
+        self.assertEqual(self.panel.get(self.workspace(article), secure=True).status_code, 403)
+        self.assertIn("Canceladas 1", self.run_worker(due))
+        self.assertEqual(article.publication_jobs.get().status, PublicationJob.Status.CANCELLED)
+        self.assertFalse(Post.objects.exists())
+        self.grant_role(publisher, "Publicador")
+        self.assertEqual(self.action(article, "publish", revision).status_code, 302)
+        self.assertEqual(revision.decisions.get(action=EditorialDecision.Action.PUBLISHED).actor, publisher)
+
     def test_scheduled_retry_rolls_back_projection_and_publishes_once(self):
         article, _, _ = self.draft()
         revision = article.revisions.get()
@@ -176,6 +278,161 @@ class EditorialWorkspaceTests(TestCase):
         self.assertIn("Publicadas 1", self.run_worker(later))
         self.assertEqual(Post.objects.get().pk, public_id)
         self.assertContains(self.client.get(public_url), "Final human title")
+
+    def test_archive_withdraws_publication_and_restores_latest_public_version_as_private(self):
+        article, api_url, etag = self.draft()
+        first = article.revisions.get()
+        self.assertEqual(self.action(article, "approve_publish", first).status_code, 302)
+        article.refresh_from_db()
+        post = article.public_post
+        public_url = reverse("blog:post_detail", args=[post.slug])
+        blog_url = reverse("blog:blog_list")
+        query = {"q": post.title, "category": self.category.slug, "tag": self.tag.slug}
+        discovery = [reverse(name) for name in ("sitemap_xml", "blog:rss_feed", "blog:atom_feed")]
+        for url in discovery:
+            self.assertContains(self.client.get(url), public_url)
+        self.assertContains(self.client.get(blog_url, query), f'href="{public_url}"')
+
+        self.assertEqual(self.edit(article, first).status_code, 302)
+        second = article.revisions.get(number=2)
+        self.assertEqual(self.action(article, "approve", second).status_code, 302)
+        due = (timezone.now() + timedelta(days=2)).replace(second=0, microsecond=0)
+        self.assertEqual(self.schedule(article, second, due).status_code, 302)
+        self.assertEqual(self.action(article, "archive", first).status_code, 409)
+        self.assertEqual(self.action(article, "archive", second).status_code, 302)
+        self.assertEqual(self.action(article, "archive", second).status_code, 409)
+        self.assertEqual(article.publication_jobs.get().status, PublicationJob.Status.CANCELLED)
+        article.refresh_from_db()
+        post.refresh_from_db()
+        self.assertEqual(article.state, EditorialArticle.State.ARCHIVED)
+        self.assertIsNotNone(post.withdrawn_at)
+        self.assertEqual(second.decisions.get(action=EditorialDecision.Action.ARCHIVED).actor, self.owner)
+        self.assertIn("Publicadas 0", self.run_worker(due))
+        self.assertEqual(self.client.get(public_url).status_code, 404)
+        self.assertNotContains(self.client.get(blog_url, query), f'href="{public_url}"')
+        for url in discovery:
+            self.assertNotContains(self.client.get(url), public_url)
+
+        workspace = self.panel.get(self.workspace(article), secure=True)
+        self.assertContains(workspace, "Restaurar como borrador")
+        self.assertNotContains(workspace, "Ver artículo público")
+        self.assertNotContains(workspace, "Guardar borrador")
+        self.assertEqual(self.action(article, "restore", second).status_code, 302)
+        self.assertEqual(self.action(article, "restore", second).status_code, 409)
+        article.refresh_from_db()
+        third = article.revisions.get(number=3)
+        self.assertEqual(article.state, EditorialArticle.State.DRAFT)
+        self.assertEqual(article.published_revision_number, first.number)
+        self.assertEqual(third.payload, first.payload)
+        self.assertEqual(third.decisions.get(action=EditorialDecision.Action.RESTORED).actor, self.owner)
+        headers = {"Authorization": f"Bearer {self.token}"}
+        self.assertEqual(self.client.get(api_url, secure=True, headers=headers).status_code, 404)
+        self.assertEqual(self.client.patch(
+            api_url, {"title": "Agent entry"}, content_type="application/json", secure=True,
+            headers={**headers, "If-Match": etag, "Idempotency-Key": "archive-agent-edit"},
+        ).status_code, 404)
+        self.assertEqual(self.action(article, "publish", third).status_code, 409)
+        self.assertEqual(self.action(article, "approve", third).status_code, 302)
+        self.assertEqual(self.client.get(public_url).status_code, 404)
+        self.assertEqual(self.action(article, "publish", third).status_code, 302)
+        republished = Post.objects.get()
+        self.assertEqual((republished.pk, republished.slug, republished.created_at), (post.pk, post.slug, post.created_at))
+        self.assertIsNone(republished.withdrawn_at)
+        self.assertContains(self.client.get(public_url), "Original private body")
+        self.assertContains(self.client.get(reverse("sitemap_xml")), public_url)
+
+    def test_archive_and_restore_require_superadmin_and_csrf(self):
+        article, _, _ = self.draft()
+        revision = article.revisions.get()
+        self.assertEqual(self.action(article, "archive", revision).status_code, 409)
+        self.assertEqual(self.action(article, "approve_publish", revision).status_code, 302)
+        for operation in ("archive", "restore"):
+            data = {"operation": operation, "expected_revision": revision.pk}
+            self.assertEqual(self.panel.post(self.workspace(article), data, secure=True).status_code, 403)
+            self.client.force_login(self.staff)
+            self.assertEqual(self.client.post(self.workspace(article), data, secure=True).status_code, 403)
+            self.assertEqual(self.action(article, operation, revision).status_code, 302)
+
+    def test_compare_two_revisions_is_private_read_only_and_escapes_content(self):
+        article, _, _ = self.draft()
+        first = article.revisions.get()
+        self.assertEqual(self.edit(article, first, markdown="<script>alert(7)</script>\nNuevo texto").status_code, 302)
+        self.assertEqual(self.edit(article, article.revisions.get(number=2), markdown="Tercera versión").status_code, 302)
+        url = reverse("admin:blog_editorialarticle_compare", args=[article.pk])
+        self.assertContains(self.panel.get(self.workspace(article), secure=True), url)
+        response = self.panel.get(url, {"before": 1, "after": 2}, secure=True)
+        self.assertContains(response, "-## Original private body")
+        self.assertContains(response, "+&lt;script&gt;alert(7)&lt;/script&gt;")
+        self.assertContains(response, "Human-reviewed title")
+        self.assertNotContains(response, "<script>alert(7)</script>")
+        self.assertNotContains(response, "Tercera versión")
+        self.assertTrue({"private", "no-store"} <= set(response["Cache-Control"].split(", ")))
+        for selection in ({"before": 1, "after": 1}, {"before": 1, "after": 99}):
+            self.assertEqual(self.panel.get(url, selection, secure=True).status_code, 422)
+        self.assertEqual(self.client.get(url, secure=True, headers={"Authorization": f"Bearer {self.token}"}).status_code, 302)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(url, secure=True).status_code, 403)
+        self.assertEqual(article.revisions.count(), 3)
+
+    def test_private_media_upload_preview_and_human_takeover(self):
+        article, api_url, etag = self.draft()
+        first = article.revisions.get()
+        add = reverse("admin:blog_mediaasset_add")
+        self.panel.get(add, secure=True)
+        headers = {"Referer": f"https://testserver{add}", "X-CSRFToken": self.panel.cookies["csrftoken"].value}
+        self.assertEqual(self.panel.post(add, {"label": "Private cover"}, secure=True).status_code, 403)
+        invalid = self.panel.post(add, {
+            "label": "Invalid", "upload": SimpleUploadedFile("bad.png", b"<svg/>", "image/png"),
+        }, secure=True, headers=headers)
+        self.assertContains(invalid, "Sube una imagen JPEG, PNG o WebP")
+        self.assertFalse(MediaAsset.objects.exists())
+        original = BytesIO()
+        metadata = Image.Exif()
+        metadata[274] = 6
+        metadata[270] = "SYNTHETIC GPS METADATA"
+        Image.new("RGB", (4, 3), "red").save(original, format="JPEG", exif=metadata)
+        response = self.panel.post(add, {
+            "label": "Private cover", "upload": SimpleUploadedFile("cover.jpg", original.getvalue(), "image/jpeg"),
+        }, secure=True, headers=headers)
+        self.assertEqual(response.status_code, 302)
+        asset = MediaAsset.objects.get()
+        image_url = reverse("admin:blog_mediaasset_image", args=[asset.pk])
+        image = self.panel.get(image_url, secure=True)
+        self.assertEqual(image["Content-Type"], "image/webp")
+        self.assertTrue({"private", "no-store"} <= set(image["Cache-Control"].split(", ")))
+        self.assertEqual(image["Cross-Origin-Resource-Policy"], "same-origin")
+        self.assertNotIn(b"SYNTHETIC GPS METADATA", image.content)
+        with Image.open(BytesIO(image.content)) as result:
+            self.assertEqual(result.size, (3, 4))
+            self.assertFalse(result.getexif())
+        agent = {"Authorization": f"Bearer {self.token}"}
+        self.assertEqual(self.client.get(image_url, secure=True, headers=agent).status_code, 302)
+        self.assertEqual(self.client.patch(api_url, {"hero": {"assetId": str(asset.pk), "alt": "Cover"}},
+            secure=True, content_type="application/json",
+            headers={**agent, "If-Match": etag, "Idempotency-Key": "private-asset-agent"},
+        ).status_code, 422)
+        self.assertEqual(self.client.get(api_url, secure=True, headers=agent).status_code, 200)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(image_url, secure=True).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin:blog_mediaasset_changelist"), secure=True).status_code, 403)
+        self.client.logout()
+
+        blocks = [{"id": "illustration", "type": "image", "assetId": str(asset.pk), "textAlternative": "Diagrama"}]
+        self.assertEqual(self.edit(article, first, hero_asset=asset.pk, hero_alt="Portada", blocks=dumps(blocks)).status_code, 302)
+        article.refresh_from_db()
+        second = article.revisions.get(number=2)
+        self.assertIsNone(article.owner_principal_id)
+        response = self.panel.get(self.preview(second), secure=True)
+        self.assertContains(response, image_url, count=2)
+        self.assertContains(response, 'alt="Portada"')
+        self.assertContains(response, 'alt="Diagrama"')
+        self.assertEqual(self.client.get(api_url, secure=True, headers=agent).status_code, 404)
+        self.assertEqual(self.action(article, "approve_publish", second).status_code, 409)
+        self.assertEqual(self.client.get("/blog/agent-draft-url/").status_code, 404)
+        self.assertEqual(self.edit(article, second).status_code, 302)
+        self.assertEqual(self.action(article, "approve_publish", article.revisions.get(number=3)).status_code, 302)
+        self.assertNotContains(self.client.get("/blog/agent-draft-url/"), image_url)
+        self.assertContains(self.panel.get(self.preview(second), secure=True), image_url, count=2)
 
     def test_worker_rechecks_scheduler_permissions(self):
         article, _, _ = self.draft()

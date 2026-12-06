@@ -47,7 +47,28 @@ class Category(models.Model):
 class PostQuerySet(models.QuerySet):
     def routable(self):
         # Django's <slug:slug> converter only accepts nonempty ASCII slugs.
-        return self.exclude(models.Q(slug="") | models.Q(slug__regex=r"[^a-zA-Z0-9_-]"))
+        return self.filter(withdrawn_at__isnull=True).exclude(
+            models.Q(slug="") | models.Q(slug__regex=r"[^a-zA-Z0-9_-]"),
+        )
+
+
+class AuthorProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blog_profile")
+    display_name = models.CharField("nombre público", max_length=120)
+    slug = models.SlugField("identificador público", unique=True)
+    bio = models.TextField("biografía pública", max_length=600, blank=True)
+    is_public = models.BooleanField("publicar perfil y firma", default=False)
+
+    class Meta:
+        verbose_name = "perfil público de autor"
+        verbose_name_plural = "perfiles públicos de autor"
+
+    def __str__(self):
+        return self.display_name
+
+    def save(self, *args, **kwargs):
+        validate_slug(self.slug)
+        super().save(*args, **kwargs)
 
 
 class Post(models.Model):
@@ -63,6 +84,7 @@ class Post(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True, editable=False)
     tags = models.ManyToManyField(Tag, blank=True)
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name="posts")
     objects = PostQuerySet.as_manager()
@@ -73,6 +95,11 @@ class Post(models.Model):
         verbose_name_plural = "Artículos"
 
     def __str__(self): return self.title
+
+    @property
+    def public_author(self):
+        profile = getattr(self.author, "blog_profile", None)
+        return profile if profile and profile.is_public else None
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -135,9 +162,32 @@ class EditorialArticle(models.Model):
     class Meta:
         verbose_name = "artículo"
         verbose_name_plural = "artículos"
+        permissions = [
+            ("author_editorialarticle", "Crear y editar sus borradores editoriales"),
+            ("review_editorialarticle", "Revisar y aprobar borradores editoriales"),
+            ("publish_editorialarticle", "Publicar y programar revisiones aprobadas"),
+        ]
 
     def __str__(self):
         return str(self.pk)
+
+
+class MediaAsset(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    label = models.CharField("nombre", max_length=160)
+    image = models.BinaryField(editable=False)
+    width = models.PositiveIntegerField(editable=False)
+    height = models.PositiveIntegerField(editable=False)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("label", "pk")
+        verbose_name = "medio privado"
+        verbose_name_plural = "medios privados"
+
+    def __str__(self):
+        return self.label
 
 
 class ArticleRevision(models.Model):
@@ -165,6 +215,8 @@ class EditorialDecision(models.Model):
     class Action(models.TextChoices):
         APPROVED = "approved", "Aprobada"
         PUBLISHED = "published", "Publicada"
+        ARCHIVED = "archived", "Archivada"
+        RESTORED = "restored", "Restaurada como borrador"
 
     revision = models.ForeignKey(ArticleRevision, on_delete=models.CASCADE, related_name="decisions")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)

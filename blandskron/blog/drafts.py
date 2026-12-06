@@ -10,8 +10,9 @@ from uuid import UUID
 from django.db import OperationalError, transaction
 from django.utils import timezone
 from .agent_access import AgentAccessDenied, DraftAccess, authorize_agent
+from .editorial_media import media_references
 from .editorial_schema import validator_for
-from .models import ArticleRevision, Category, DraftMutation, EditorialArticle, Tag
+from .models import ArticleRevision, Category, DraftMutation, EditorialArticle, MediaAsset, Tag
 
 
 _VALIDATORS = {
@@ -49,7 +50,7 @@ def _catalog_ids_exist(model, ids):
     )
 
 
-def validate_draft(payload):
+def validate_draft(payload, *, allow_private_media=False):
     if not payload["title"].strip():
         raise InvalidDraft(("title",), "blank")
     if not _LANGUAGE.fullmatch(payload["language"]):
@@ -57,10 +58,26 @@ def validate_draft(payload):
 
     if "categoryId" in payload and not _catalog_ids_exist(Category, [payload["categoryId"]]):
         raise InvalidDraft(("categoryId",), "unknown_category")
-    if "hero" in payload:
-        raise InvalidDraft(("hero",), "media_unavailable")
     if not _catalog_ids_exist(Tag, payload["tagIds"]):
         raise InvalidDraft(("tagIds",), "unknown_tag")
+
+    asset_ids = {}
+    for path, asset_id, alt in media_references(payload):
+        if not allow_private_media:
+            raise InvalidDraft(path if path == ("hero",) else (*path, "assetId"), "media_unavailable")
+        try:
+            canonical_id = str(UUID(asset_id))
+        except ValueError:
+            raise InvalidDraft((*path, "assetId"), "unknown_media") from None
+        if canonical_id != asset_id:
+            raise InvalidDraft((*path, "assetId"), "unknown_media")
+        if not alt.strip():
+            raise InvalidDraft(path, "blank_alt")
+        asset_ids[asset_id] = path
+    if asset_ids:
+        found = {str(pk) for pk in MediaAsset.objects.filter(pk__in=asset_ids).values_list("pk", flat=True)}
+        for asset_id in asset_ids.keys() - found:
+            raise InvalidDraft((*asset_ids[asset_id], "assetId"), "unknown_media")
 
     references = set()
     for index, reference in enumerate(payload["references"]):
@@ -89,8 +106,6 @@ def validate_draft(payload):
         if block["id"] in blocks:
             raise InvalidDraft((*path, "id"), "duplicate_block")
         blocks.add(block["id"])
-        if block["type"] == "image":
-            raise InvalidDraft((*path, "assetId"), "media_unavailable")
         if block["type"] == "citation" and block["referenceId"] not in references:
             raise InvalidDraft((*path, "referenceId"), "unknown_reference")
 
@@ -189,14 +204,14 @@ def validate_changes(changes):
     _validate("draftChanges", changes)
 
 
-def merge_draft_changes(current, changes):
+def merge_draft_changes(current, changes, *, allow_private_media=False):
     payload = current.copy()
     for field, value in changes.items():
         if value is None:
             payload.pop(field, None)
         else:
             payload[field] = value
-    validate_draft(payload)
+    validate_draft(payload, allow_private_media=allow_private_media)
     payload["title"] = payload["title"].strip()
     return payload
 

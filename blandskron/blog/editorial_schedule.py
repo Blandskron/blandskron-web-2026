@@ -6,11 +6,11 @@ from django.db import IntegrityError, OperationalError, transaction
 from django.utils import timezone
 
 from .drafts import InvalidDraft, draft_transaction
+from .editorial_permissions import can_publish
 from .editorial_workflow import (
     WorkflowConflict,
     _check_publication,
     _locked_revision,
-    can_manage_editorial,
     cancel_pending_publications,
     publish_approved_revision,
     require_approval,
@@ -34,7 +34,7 @@ def santiago_instants(wall_time: datetime):
 
 def schedule_publication(actor, article_id, expected_revision, due_at):
     with draft_transaction():
-        article, revision = _locked_revision(actor, article_id, expected_revision)
+        article, revision = _locked_revision(actor, article_id, expected_revision, permission=can_publish)
         require_approval(article, revision)
         if timezone.is_naive(due_at) or due_at <= timezone.now():
             raise WorkflowConflict("Elige una fecha y hora de publicación futura.")
@@ -53,7 +53,7 @@ def schedule_publication(actor, article_id, expected_revision, due_at):
 
 def cancel_publication(actor, article_id, expected_revision, job_id):
     with draft_transaction():
-        article, revision = _locked_revision(actor, article_id, expected_revision)
+        article, revision = _locked_revision(actor, article_id, expected_revision, permission=can_publish)
         updated = article.publication_jobs.filter(pk=job_id, revision=revision, status=Status.PENDING).update(
             status=Status.CANCELLED, finished_at=timezone.now(), last_error="Se canceló desde el panel.",
         )
@@ -78,7 +78,7 @@ def process_publication(article_id, job_id, now):
             return "skipped"
 
         actor = get_user_model().objects.select_for_update().filter(pk=job.scheduled_by_id).first()
-        if not actor or not can_manage_editorial(actor):
+        if not actor or not can_publish(actor):
             job.status = Status.CANCELLED
             job.last_error = "La cuenta que programó la publicación perdió autorización."
         elif (

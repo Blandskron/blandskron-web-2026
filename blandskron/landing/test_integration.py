@@ -10,10 +10,11 @@ se agradece mantener los créditos originales.
 https://blandskron.com
 """
 
+import json
 from unittest.mock import patch
 
 from django.contrib.staticfiles import finders
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import ContactMessage
@@ -44,8 +45,13 @@ class ContactFlowIntegrationTests(TestCase):
             message_text="Mensaje ficticio de integración.",
         )
 
-    @patch("landing.views._send_contact_emails", side_effect=RuntimeError("SMTP unavailable"))
+    @patch("landing.views._send_contact_emails")
     def test_contact_request_keeps_database_record_when_smtp_fails(self, send_emails):
+        def fail_after_checking_persistence(*, name, email, message_text):
+            self.assertTrue(ContactMessage.objects.filter(name=name, email=email, message=message_text).exists())
+            raise RuntimeError("SMTP unavailable")
+
+        send_emails.side_effect = fail_after_checking_persistence
         response = self.client.post(
             reverse("landing:home"),
             data={
@@ -81,6 +87,17 @@ class PublicPagesIntegrationTests(TestCase):
         for slug in PROJECTS:
             self.assertContains(response, reverse("landing:project_detail", args=[slug]))
 
+    def test_home_links_to_all_existing_capabilities_and_each_links_back_to_contact(self):
+        home_url = reverse("landing:home")
+        home = self.client.get(home_url)
+        for slug in ("desarrollo-de-software", "inteligencia-artificial", "automatizacion",
+                     "ciberseguridad", "formacion", "investigacion"):
+            with self.subTest(slug=slug):
+                url = reverse("landing:capability_page", args=[slug])
+                self.assertEqual(url, f"/capacidades/{slug}")
+                self.assertContains(home, f'href="{url}"')
+                self.assertContains(self.client.get(url), f'href="{home_url}#contact"')
+
     def test_home_references_project_covers_institution_logos_and_footer_animations(self):
         response = self.client.get(reverse("landing:home"))
 
@@ -105,8 +122,16 @@ class PublicPagesIntegrationTests(TestCase):
                 canonical = f"https://www.blandskron.com{url}"
                 response = self.client.get(url)
                 self.assertContains(response, f'<link rel="canonical" href="{canonical}">', html=True)
+                self.assertContains(response, f'<meta property="og:url" content="{canonical}">', html=True)
                 self.assertContains(response, project.repository)
-                self.assertContains(response, "SoftwareSourceCode")
+                data = json.loads(response.context["structured_data"])
+                self.assertEqual(data["@type"], "SoftwareSourceCode")
+                self.assertEqual(data["url"], canonical)
+                self.assertEqual(data["codeRepository"], project.repository)
+                cover = f"https://www.blandskron.com{response.context['project_cover']}"
+                self.assertEqual(data["image"], cover)
+                self.assertContains(response, f'<meta property="og:image" content="{cover}">', html=True)
+                self.assertContains(response, f'<meta name="twitter:image" content="{cover}">', html=True)
                 self.assertContains(sitemap, f"<loc>{canonical}</loc>")
 
         self.assertEqual(self.client.get(reverse("landing:project_detail", args=["desconocido"])).status_code, 404)
@@ -124,6 +149,8 @@ class PublicPagesIntegrationTests(TestCase):
     def test_public_pages_resolve_through_root_urlconf(self):
         routes = (
             ("landing:home", "landing/index.html"),
+            ("landing:credential_list", "landing/credentials.html"),
+            ("blog:blog_list", "blog/list.html"),
             ("landing:privacy_policy", "landing/legal/privacy.html"),
             ("landing:terms_and_conditions", "landing/legal/terms.html"),
             ("landing:cookies_policy", "landing/legal/cookies.html"),
@@ -135,6 +162,8 @@ class PublicPagesIntegrationTests(TestCase):
                 response = self.client.get(reverse(route_name))
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, template_name)
+                self.assertContains(response, '<main id="main-content" tabindex="-1">', count=1)
+                self.assertContains(response, 'href="#main-content"', count=1)
 
     def test_machine_readable_public_files_are_reachable(self):
         robots = self.client.get(reverse("robots_txt"))
@@ -145,6 +174,20 @@ class PublicPagesIntegrationTests(TestCase):
         self.assertIn("Disallow: /blandskron-panel/", robots.content.decode())
         self.assertEqual(llm.status_code, 200)
         self.assertIn("# Blandskron", llm.content.decode())
+
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_browser_policy_preserves_http_preview_and_requires_https_upgrades_over_tls(self):
+        path = reverse("landing:offline")
+        preview = self.client.get(path)
+        policy = preview["Content-Security-Policy"]
+        self.assertIn("object-src 'none'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertIn("/dist/fonts/", policy)
+        self.assertNotIn("'unsafe-inline'", policy)
+        self.assertNotIn("upgrade-insecure-requests", policy)
+        self.assertIn("upgrade-insecure-requests", self.client.get(path, secure=True)["Content-Security-Policy"])
+        self.assertContains(preview, "data-reload-page")
+        self.assertContains(preview, '<meta name="robots" content="noindex, follow" />', html=True)
 
     def test_error_and_operational_pages_use_the_errors_namespace(self):
         cases = (

@@ -1,6 +1,6 @@
 html:is(.intro-loading, .intro-active) {
   overflow: hidden;
-  background: #0f0f0f;
+  background: var(--surface-page, #0f0f0f);
 }
 
 :is(.intro-loading, .intro-active) body > :not(.site-intro) {
@@ -13,7 +13,7 @@ html:is(.intro-loading, .intro-active) {
   inset: 0;
   z-index: 1101;
   place-items: center;
-  background: #0f0f0f;
+  background: var(--surface-page, #0f0f0f);
 }
 
 :is(.intro-active, .intro-leaving) .site-intro:not([hidden]) {
@@ -39,7 +39,7 @@ html:is(.intro-loading, .intro-active) {
   width: 100%;
   height: 100%;
   mask: url("../img/logo.png") center / contain no-repeat;
-  background: #55446e;
+  background: var(--brand-intro-track, #55446e);
   position: relative;
   overflow: hidden;
 }
@@ -56,7 +56,12 @@ html:is(.intro-loading, .intro-active) {
   left: 0;
   width: 200%;
   height: 150%;
-  background: linear-gradient(165deg, #ede9fe, #a78bfa 44%, #8b5cf6 74%);
+  background: linear-gradient(
+    165deg,
+    var(--intro-wave-highlight, #ede9fe),
+    var(--intro-wave-mid, #a78bfa) 44%,
+    var(--intro-wave-base, #8b5cf6) 74%
+  );
   mask: url("../img/intro-wave.svg") left top / 25% 100% repeat-x;
   animation: intro-drift 2.9s linear infinite;
 }
@@ -66,7 +71,7 @@ html:is(.intro-loading, .intro-active) {
   height: 132%;
   mask-size: 50% 100%;
   opacity: .62;
-  background: linear-gradient(#c4b5fd, #8b5cf6 65%);
+  background: linear-gradient(var(--brand-purple-300, #c4b5fd), var(--intro-wave-base, #8b5cf6) 65%);
   animation: intro-drift 4.6s linear -.9s infinite reverse;
 }
 

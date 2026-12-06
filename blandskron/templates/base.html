@@ -21,17 +21,9 @@
     {% endfor %}
   </div>
 
-  {% if request.resolver_match.app_name == "blog" %}
   <main id="main-content" tabindex="-1">
-  {% else %}
-  <div id="main-content">
-  {% endif %}
     {% block content %}{% endblock %}
-  {% if request.resolver_match.app_name == "blog" %}
   </main>
-  {% else %}
-  </div>
-  {% endif %}
   {% block page_footer %}{% endblock %}
 
   {% include "partials/_scripts.html" %}

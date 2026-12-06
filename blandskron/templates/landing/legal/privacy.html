@@ -4,7 +4,7 @@
 {% block meta_description %}Conoce cómo Blandskron trata los datos enviados mediante su sitio web.{% endblock %}
 
 {% block content %}
-<main class="legal-page">
+<div class="legal-page">
   <div class="legal-page__backdrop grid-soft"></div>
   <article class="legal-page__content fade-up">
     <p class="legal-page__eyebrow">Información legal</p>
@@ -21,6 +21,7 @@
     <section><h2>8. Conservación de datos</h2><p>La información será conservada únicamente durante el tiempo necesario para cumplir las finalidades para las cuales fue recopilada o mientras exista una obligación legal de conservación.</p><p>Para consultas relacionadas con la conservación o eliminación de información personal, los usuarios podrán comunicarse mediante <a href="mailto:privacy@blandskron.com">privacy@blandskron.com</a>.</p></section>
     <section><h2>9. Actualizaciones</h2><p>Esta política podrá actualizarse periódicamente para reflejar cambios normativos, tecnológicos o comerciales.</p></section>
   </article>
-</main>
-{% include "landing/partials/_footerMini.html" %}
+</div>
 {% endblock %}
+
+{% block page_footer %}{% include "landing/partials/_footerMini.html" %}{% endblock %}

@@ -10,6 +10,7 @@
 
 {% block content %}
   {% include "admin/blog/editorialarticle/_guide.html" %}
+  {% if can_manage_media %}<p><a href="{% url 'admin:blog_mediaasset_changelist' %}">Catálogo de medios privados</a></p>{% endif %}
   <form method="post" class="module">
     {% csrf_token %}
     {{ form.as_p }}

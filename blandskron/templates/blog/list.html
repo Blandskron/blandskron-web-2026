@@ -11,10 +11,17 @@
     <div class="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         
         <div class="mb-20 text-center fade-up">
+            {% if listing_name %}
+            <a class="hero-badge hero-badge--outline mb-6" href="{% url 'blog:blog_list' %}">← Volver al blog</a>
+            <h1 class="services-title font-sans">{{ listing_name }}</h1>
+            <p class="text-white/70 mt-6">{{ listing_description|linebreaksbr }}</p>
+            {% else %}
             <h1 class="services-title font-sans">Blog <span class="text-[#8B5CF6]">Blandskron</span></h1>
+            {% endif %}
         </div>
 
         <div>
+            {% if not listing_name %}
             <div class="blog-discovery">
                 <form class="blog-filter-form" method="get" action="{% url 'blog:blog_list' %}" role="search" aria-label="Buscar artículos del blog">
                     <div class="blog-filter-field">
@@ -48,8 +55,19 @@
                 </nav>
                 {% endif %}
                 {% if blog_filters %}<a class="blog-reset" href="{% url 'blog:blog_list' %}">Limpiar filtros</a>{% endif %}
+                {% if indexed_topics and not blog_filters %}
+                <nav aria-labelledby="blog-topics-title" class="blog-tag-filters">
+                    <h2 id="blog-topics-title">Explorar temas</h2>
+                    <div class="flex flex-wrap gap-3">
+                        {% for kind, topic in indexed_topics %}
+                        <a class="chip no-underline" href="{% url 'blog:topic_detail' kind topic.slug %}">{% if kind == 'etiqueta' %}#{% endif %}{{ topic.name }}</a>
+                        {% endfor %}
+                    </div>
+                </nav>
+                {% endif %}
             </div>
-                <div class="flex flex-col gap-6 fade-up" style="animation-delay: 0.2s;">
+            {% endif %}
+                <div class="flex flex-col gap-6 fade-up">
                     {% for post in posts %}
                     <article class="card-hover group bg-white/[0.01]">
                         <div class="p-6 flex flex-col h-full">
@@ -91,7 +109,7 @@
                             <div class="mt-auto flex items-center justify-between pt-5 border-t border-white/5">
                                 <div class="flex items-center gap-2">
                                     <div class="w-6 h-6 rounded-full bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
-                                        <img src="{% static 'img/favicon.ico' %}" alt="" class="w-3.5 h-3.5 object-contain" />
+                                        <img src="{% static 'img/favicon.ico' %}" alt="" class="brand-logo w-3.5 h-3.5 object-contain" />
                                     </div>
                                     <span class="text-white/60 text-[10px] font-sans">Blandskron</span>
                                 </div>

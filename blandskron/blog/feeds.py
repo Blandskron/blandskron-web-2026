@@ -28,17 +28,18 @@ def blog_feed(request, feed_type):
         author_name="Blandskron",
         feed_url=f"{SITE_URL}{reverse(f'blog:{feed_type}_feed')}",
     )
-    posts = Post.objects.routable().select_related("author").order_by("-created_at", "-pk")[:20]
+    posts = Post.objects.routable().select_related("author__blog_profile").order_by("-created_at", "-pk")[:20]
     for post in posts:
         url = f"{SITE_URL}{reverse('blog:post_detail', args=[post.slug])}"
         summary = post.summary or text_excerpt(render_markdown(post.content[:2000], allow_images=False), length=320)
+        profile = post.public_author
         feed.add_item(
             title=INVALID_XML_CHARACTERS.sub("", post.title),
             link=url,
             description=escape(INVALID_XML_CHARACTERS.sub("", summary)),
             unique_id=url,
             unique_id_is_permalink=True,
-            author_name=INVALID_XML_CHARACTERS.sub("", post.author.username),
+            author_name=INVALID_XML_CHARACTERS.sub("", profile.display_name if profile else "Blandskron"),
             pubdate=post.created_at,
             updateddate=post.updated_at,
         )

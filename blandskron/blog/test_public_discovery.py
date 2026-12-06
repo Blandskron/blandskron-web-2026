@@ -4,6 +4,9 @@ from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from blandskron.seo import SITE_URL
 
 from .models import Category, Post, Tag
 
@@ -115,6 +118,40 @@ class PublicBlogDiscoveryTests(TestCase):
     def test_no_index_is_rendered_for_a_post_without_headings(self):
         article = self.post("Sin encabezados", content="Un párrafo simple.")
         self.assertNotContains(self.client.get(reverse("blog:post_detail", args=[article.slug])), "En este artículo")
+
+    def test_related_articles_prioritize_shared_tags_and_skip_withdrawn_or_unrelated_posts(self):
+        article = self.post("Principal", category=self.category, tag=self.tag)
+        by_category = self.post("Misma categoría", category=self.category)
+        by_tag = self.post("Misma etiqueta", category=self.other_category, tag=self.tag)
+        by_both_tags = self.post("Dos etiquetas", category=self.other_category, tag=self.tag)
+        article.tags.add(self.other_tag)
+        by_both_tags.tags.add(self.other_tag)
+        self.post("Archivado", category=self.category, tag=self.tag, withdrawn_at=timezone.now())
+        self.post("Sin coincidencias", category=self.other_category)
+        response = self.client.get(reverse("blog:post_detail", args=[article.slug]))
+        self.assertEqual(list(response.context["related_articles"]), [by_both_tags, by_tag, by_category])
+        self.assertContains(response, "Artículos relacionados")
+        self.assertNotContains(response, "Archivado")
+        self.assertNotContains(response, "Sin coincidencias")
+
+    def test_topic_archives_require_three_public_posts_and_keep_filter_urls(self):
+        category_url = reverse("blog:topic_detail", args=["categoria", self.category.slug])
+        tag_url = reverse("blog:topic_detail", args=["etiqueta", self.tag.slug])
+        blog_url = reverse("blog:blog_list")
+        self.assertEqual(self.client.get(category_url).status_code, 404)
+        self.post("Archivado", category=self.category, tag=self.tag, withdrawn_at=timezone.now())
+        articles = [self.post(f"Contenido {number}", category=self.category, tag=self.tag) for number in range(2)]
+        self.assertEqual(self.client.get(tag_url).status_code, 404)
+        self.assertEqual(self.client.get(blog_url, {"tag": self.tag.slug}).status_code, 200)
+        for number in range(2, 9):
+            self.post(f"Contenido {number}", category=self.category, tag=self.tag)
+        for topic_url in (category_url, tag_url):
+            self.assertContains(self.client.get(blog_url), topic_url)
+            self.assertContains(self.client.get(reverse("sitemap_xml")), topic_url)
+            second = self.client.get(topic_url, {"page": 2, "utm_source": "fixture"})
+            self.assertContains(second, f'<link rel="canonical" href="{SITE_URL}{topic_url}?page=2">')
+            self.assertEqual(list(second.context["page"]), [articles[0]])
+            self.assertNotContains(second, "Archivado")
 
     def test_blog_landmarks_and_link_names_with_bounded_preview_queries(self):
         created = self.post("Título del artículo", content="Inicio " + ("x" * 3000) + " final")

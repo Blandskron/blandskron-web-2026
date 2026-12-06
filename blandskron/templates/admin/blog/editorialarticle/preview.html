@@ -13,6 +13,12 @@
   <article lang="{{ revision.payload.language }}">
     <h2>{{ revision.payload.title }}</h2>
     {% if revision.payload.summary %}<p>{{ revision.payload.summary }}</p>{% endif %}
+    {% if hero %}
+      <img class="editorial-preview-image" src="{% url 'admin:blog_mediaasset_image' hero.0 %}" alt="{{ hero.1 }}">
+    {% endif %}
     {{ body }}
+    {% for asset_id, alt in images %}
+      <img class="editorial-preview-image" src="{% url 'admin:blog_mediaasset_image' asset_id %}" alt="{{ alt }}" loading="lazy">
+    {% endfor %}
   </article>
 {% endblock %}

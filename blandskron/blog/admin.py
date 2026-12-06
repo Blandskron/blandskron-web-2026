@@ -28,11 +28,26 @@ from .agent_access import (
     issue_staging_credential,
 )
 from .editorial_admin import EditorialArticleAdmin
-from .editorial_workflow import can_manage_editorial
-from .models import Category, EditorialAgent, EditorialAgentCredential, EditorialArticle, Post, Tag
+from .editorial_permissions import can_manage_editorial, can_view_articles, visible_articles
+from .media_admin import MediaAssetAdmin
+from .models import AuthorProfile, Category, EditorialAgent, EditorialAgentCredential, EditorialArticle, MediaAsset, Post, Tag
 
 
 admin.site.register(EditorialArticle, EditorialArticleAdmin)
+admin.site.register(MediaAsset, MediaAssetAdmin)
+
+
+@admin.register(AuthorProfile)
+class AuthorProfileAdmin(admin.ModelAdmin):
+    list_display = ("display_name", "is_public")
+    list_filter = ("is_public",)
+    search_fields = ("display_name", "slug")
+    prepopulated_fields = {"slug": ("display_name",)}
+
+    def has_view_permission(self, request, obj=None):
+        return can_manage_editorial(request.user)
+
+    has_module_permission = has_add_permission = has_change_permission = has_delete_permission = has_view_permission
 
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):
@@ -51,7 +66,7 @@ class LegacyPostAdmin(admin.ModelAdmin):
         return False
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_active and request.user.is_staff and request.user.is_superuser
+        return can_view_articles(request.user)
 
     def has_add_permission(self, request):
         return False
@@ -71,7 +86,7 @@ class LegacyPostAdmin(admin.ModelAdmin):
         if not self.has_view_permission(request) or request.method not in ("GET", "HEAD"):
             raise PermissionDenied
         post = self.get_object(request, object_id)
-        article = EditorialArticle.objects.filter(public_post=post, legacy=False).first() if post else None
+        article = visible_articles(request.user, EditorialArticle.objects.filter(public_post=post)).first() if post else None
         if article is None:
             raise Http404
         return HttpResponseRedirect(reverse("admin:blog_editorialarticle_change", args=[article.pk]))

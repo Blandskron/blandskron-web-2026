@@ -8,7 +8,8 @@
 
     <div class="max-w-5xl mx-auto">
       {% include "landing/partials/_project_card.html" with project=featured_project featured=True only %}
-      <h3 class="text-2xl text-white mt-8 mb-6">Ecosistema Kron</h3>
+      {% include "landing/partials/_section-separator.html" %}
+      <h3 class="text-2xl text-white mb-6">Ecosistema Kron</h3>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {% for project in kron_projects %}
           {% include "landing/partials/_project_card.html" with project=project only %}

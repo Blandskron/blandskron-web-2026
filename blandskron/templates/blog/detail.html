@@ -17,7 +17,9 @@
                     <div class="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden">
                         <img src="{% static 'img/favicon.ico' %}" alt="" class="w-5 h-5 object-contain" />
                     </div>
-                    <span>{{ post.author.username }}</span>
+                    {% if author_url %}
+                    <a class="underline" href="{{ author_url }}">{{ author_name }}</a>
+                    {% else %}<span>{{ author_name }}</span>{% endif %}
                 </div>
                 <span aria-hidden="true">•</span>
                 <time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date }}</time>
@@ -44,6 +46,17 @@
             <a class="chip chip2 text-xs no-underline" href="{% url 'blog:blog_list' %}?tag={{ tag.slug|urlencode }}">#{{ tag.name }}</a>
             {% endfor %}
         </footer>
+
+        {% if related_articles %}
+        <nav class="blog-toc" aria-labelledby="related-articles-title">
+            <h2 id="related-articles-title">Artículos relacionados</h2>
+            <ul>
+                {% for related in related_articles %}
+                <li><a href="{% url 'blog:post_detail' related.slug %}">{{ related.title }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

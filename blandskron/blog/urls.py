@@ -21,5 +21,7 @@ urlpatterns = [
     path("", views.blog_list, name="blog_list"),
     path("rss.xml", blog_feed, {"feed_type": "rss"}, name="rss_feed"),
     path("atom.xml", blog_feed, {"feed_type": "atom"}, name="atom_feed"),
+    path("temas/<slug:kind>/<slug:slug>/", views.topic_detail, name="topic_detail"),
+    path("autores/<slug:slug>/", views.author_detail, name="author_detail"),
     path("<slug:slug>/", views.post_detail, name="post_detail"),
 ]

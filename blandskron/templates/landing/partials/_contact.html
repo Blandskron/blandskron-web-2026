@@ -4,9 +4,11 @@
     <div class="text-center mb-16 fade-up">
       <h2 class="text-3xl sm:text-4xl lg:text-5xl text-white mb-4">Hablemos</h2>
       <p class="text-lg text-white/70 max-w-2xl mx-auto">
-        Escríbeme para colaborar en software o IA, contribuir a un proyecto abierto o conversar sobre una oportunidad de investigación.
+        Cuéntame qué quieres resolver y en qué etapa estás. Podemos conversar sobre software, IA, una colaboración de código abierto o una idea de investigación.
       </p>
     </div>
+
+    {% include "landing/partials/_floating.html" %}
 
     <div class="grid lg:grid-cols-2 gap-12">
       <div class="space-y-8 fade-up">
@@ -140,7 +142,7 @@
             <li class="flex items-start gap-2"><span class="text-[#8B5CF6] mt-1">•</span><span>Colaboraciones tecnológicas y open source</span></li>
             <li class="flex items-start gap-2"><span class="text-[#8B5CF6] mt-1">•</span><span>Oportunidades profesionales</span></li>
             <li class="flex items-start gap-2"><span class="text-[#8B5CF6] mt-1">•</span><span>Conferencias, formación y mentorías</span></li>
-            <li class="flex items-start gap-2"><span class="text-[#8B5CF6] mt-1">•</span><span>Investigación y desarrollo tecnológico</span></li>
+            <li class="flex items-start gap-2"><span class="text-[#8B5CF6] mt-1">•</span><a class="text-[#A78BFA] underline" href="{% url 'landing:capability_page' 'investigacion' %}">Investigación y desarrollo tecnológico</a></li>
           </ul>
         </div>
       </div>
@@ -201,7 +203,7 @@
 
           <button
             type="submit"
-            class="w-full rounded-xl px-6 py-3 font-medium
+            class="theme-primary-action w-full rounded-xl px-6 py-3 font-medium
                   bg-gradient-to-r from-[#8B5CF6] to-[#A78BFA]
                   hover:from-[#7C3AED] hover:to-[#8B5CF6]
                   transition-all

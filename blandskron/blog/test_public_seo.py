@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from blandskron.seo import SITE_URL
 
-from .models import EditorialArticle, Post
+from .models import AuthorProfile, EditorialArticle, Post
 
 
 class PublicSeoTests(TestCase):
@@ -53,7 +53,8 @@ class PublicSeoTests(TestCase):
         article, breadcrumbs = json.loads(script)["@graph"]
         self.assertEqual(article["headline"], self.post.title)
         self.assertEqual(article["dateModified"], self.updated.isoformat())
-        self.assertEqual(article["author"]["name"], self.author.username)
+        self.assertEqual(article["author"], {"@type": "Organization", "name": "Blandskron"})
+        self.assertNotContains(response, self.author.username)
         self.assertEqual(breadcrumbs["itemListElement"][-1]["item"], f"{SITE_URL}{path}")
         self.assertNotContains(response, "Private planned correction")
 
@@ -80,9 +81,33 @@ class PublicSeoTests(TestCase):
             self.assertNotContains(response, "Private planned correction")
             self.assertNotContains(response, "/blandskron-panel/")
             self.assertNotContains(response, "/api/editorial/")
+            self.assertNotContains(response, self.author.username)
 
         Post.objects.filter(pk=self.post.pk).update(title="Corrected\x0b title", summary="<em>A & B</em>")
         entries = ElementTree.fromstring(self.client.get(reverse("blog:rss_feed")).content).findall("./channel/item")
         entry = next(item for item in entries if item.findtext("guid") == url)
         self.assertEqual(entry.findtext("title"), "Corrected title")
         self.assertEqual(entry.findtext("description"), "&lt;em&gt;A &amp; B&lt;/em&gt;")
+
+    def test_author_profile_is_opt_in_across_articles_feeds_and_sitemap(self):
+        profile = AuthorProfile.objects.create(user=self.author, display_name="Firma editorial", slug="firma-editorial", bio="Biografía autorizada.")
+        article_url = reverse("blog:post_detail", args=[self.post.slug])
+        profile_url = reverse("blog:author_detail", args=[profile.slug])
+        sitemap_url = reverse("sitemap_xml")
+        self.assertEqual(self.client.get(profile_url).status_code, 404)
+        self.assertNotContains(self.client.get(article_url), profile.display_name)
+        self.assertNotContains(self.client.get(sitemap_url), profile_url)
+        profile.is_public = True
+        profile.save(update_fields=["is_public"])
+        listing = self.client.get(profile_url)
+        self.assertContains(listing, profile.bio)
+        self.assertContains(listing, f'<link rel="canonical" href="{SITE_URL}{profile_url}">')
+        self.assertContains(self.client.get(article_url), f'href="{profile_url}"')
+        for route in (article_url, profile_url, reverse("blog:rss_feed"), reverse("blog:atom_feed")):
+            response = self.client.get(route)
+            self.assertContains(response, profile.display_name)
+            self.assertNotContains(response, self.author.username)
+        self.assertContains(self.client.get(sitemap_url), profile_url)
+        Post.objects.filter(author=self.author).update(withdrawn_at=self.updated)
+        self.assertEqual(self.client.get(profile_url).status_code, 404)
+        self.assertNotContains(self.client.get(sitemap_url), profile_url)

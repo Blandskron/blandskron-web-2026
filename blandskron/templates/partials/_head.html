@@ -1,8 +1,10 @@
-{% load static %}
+{% load static site_links %}
+{% public_site_url as site_url %}
 {% static 'img/bastian-landskron.webp' as portrait %}
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="{% static 'js/theme.js' %}"></script>
 <link rel="service-desc" type="application/json" href="{% url 'editorial_manifest' %}">
 {% if request.resolver_match.view_name == "landing:home" %}
   {% static 'img/logo.png' as intro_logo %}
@@ -15,13 +17,14 @@
 <meta name="keywords" content="{{ page_keywords|default:"Blandskron,ciberseguridad,DevOps,desarrollo de software,formación,IA" }}" />
 <meta name="author" content="Blandskron" />
 <meta name="robots" content="{{ robots_directive|default:'index, follow' }}" />
-<link rel="canonical" href="{% if canonical_url %}{{ canonical_url }}{% else %}https://www.blandskron.com{{ request.path|default:'/' }}{% endif %}">
+<link rel="canonical" href="{% if canonical_url %}{{ canonical_url }}{% else %}{{ site_url }}{{ request.path|default:'/' }}{% endif %}">
 
 <meta property="og:type" content="{{ og_type|default:'website' }}" />
-<meta property="og:url" content="{% if canonical_url %}{{ canonical_url }}{% else %}https://www.blandskron.com{{ request.path|default:'/' }}{% endif %}" />
+<meta property="og:url" content="{% if canonical_url %}{{ canonical_url }}{% else %}{{ site_url }}{{ request.path|default:'/' }}{% endif %}" />
 <meta property="og:title" content="{{ page_title|default:"Blandskron | Transformación Digital Empresarial" }}" />
 <meta property="og:description" content="{{ page_description|default:"Ciberseguridad, DevOps, formación y software moderno para empresas." }}" />
-<meta property="og:image" content="https://www.blandskron.com{{ portrait }}" />
+<meta property="og:image" content="{% if social_image_url %}{{ social_image_url }}{% else %}{{ site_url }}{{ portrait }}{% endif %}" />
+{% if social_image_alt %}<meta property="og:image:alt" content="{{ social_image_alt }}" />{% endif %}
 <meta property="og:locale" content="es_CL" />
 <meta property="og:site_name" content="Blandskron" />
 {% if og_type == "article" %}
@@ -37,7 +40,8 @@
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="{{ page_title|default:"Blandskron | Transformación Digital Empresarial" }}" />
 <meta name="twitter:description" content="{{ page_description|default:"Soluciones empresariales en ciberseguridad, DevOps y arquitectura de software." }}" />
-<meta name="twitter:image" content="https://www.blandskron.com{{ portrait }}" />
+<meta name="twitter:image" content="{% if social_image_url %}{{ social_image_url }}{% else %}{{ site_url }}{{ portrait }}{% endif %}" />
+{% if social_image_alt %}<meta name="twitter:image:alt" content="{{ social_image_alt }}" />{% endif %}
 
 <link rel="icon" href="{% static 'img/favicon.ico' %}" />
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.ico' %}" />
@@ -47,6 +51,7 @@
 
 <link rel="stylesheet" href="{% static 'css/core.css' %}" />
 <link rel="stylesheet" href="{% static 'css/site.css' %}" />
+<link rel="stylesheet" href="{% static 'css/theme.css' %}" />
 {% if request.resolver_match.view_name == "blog:post_detail" %}
   <link rel="stylesheet" href="{% static 'css/blog-code.css' %}" />
 {% endif %}

@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:blog_editorialarticle_changelist' %}">Artículos</a>
+    › <a href="{% url 'admin:blog_editorialarticle_change' article.pk %}">Historial del artículo</a>
+    › Comparar revisiones
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% if can_compare %}
+    <form method="get" class="module">
+      {{ form.as_p }}
+      <div class="submit-row"><button type="submit">Comparar</button></div>
+    </form>
+    {% if compared %}
+      <section class="module" aria-labelledby="comparison-result">
+        <h2 id="comparison-result">Revisión {{ before }} → Revisión {{ after }}</h2>
+        {% if diff %}
+          <p>Las líneas con − corresponden a la revisión base y las líneas con + a la revisión comparada.</p>
+          <pre class="editorial-diff">{{ diff }}</pre>
+        {% elif snapshots %}
+          <p>La comparación es extensa. Se muestran ambas revisiones completas.</p>
+          <h3>Revisión {{ before }}</h3>
+          <pre class="editorial-diff">{{ snapshots.0 }}</pre>
+          <h3>Revisión {{ after }}</h3>
+          <pre class="editorial-diff">{{ snapshots.1 }}</pre>
+        {% else %}
+          <p>Las revisiones tienen el mismo contenido y metadatos.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% else %}
+    <p>Este artículo necesita al menos dos revisiones para comparar.</p>
+  {% endif %}
+{% endblock %}

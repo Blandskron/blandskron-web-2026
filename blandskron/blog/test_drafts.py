@@ -205,9 +205,10 @@ class LegacyPostSnapshotTests(TransactionTestCase):
         published.tags.add(tag)
         unroutable = old_post.objects.create(author_id=author.pk, title="Invalid slug", slug="invalid/path")
 
-        MigrationExecutor(connection).migrate(self.migrate_to)
-        current = Post.objects.get(pk=published.pk)
-        snapshot = EditorialArticle.objects.get(public_post=current)
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_to)
+        current = executor.loader.project_state(self.migrate_to).apps.get_model("blog", "Post").objects.get(pk=published.pk)
+        snapshot = EditorialArticle.objects.get(public_post_id=current.pk)
         revision = snapshot.revisions.get(number=1)
         self.assertEqual(current.slug, published.slug)
         self.assertEqual(current.content, published.content)
@@ -221,20 +222,19 @@ class LegacyPostSnapshotTests(TransactionTestCase):
         self.assertEqual(revision.created_at, published.updated_at)
         self.assertIsNone(EditorialArticle.objects.get(public_post_id=unroutable.pk).published_revision_number)
         url = "/blog/historical-url/"
-        self.assertContains(self.client.get(url), published.content)
-        self.assertContains(self.client.get(reverse("sitemap_xml")), f"{url}</loc>")
-
         MigrationExecutor(connection).migrate([("blog", "0004_editorial_storage")])
         MigrationExecutor(connection).migrate(self.migrate_to)
-        self.assertEqual(EditorialArticle.objects.get(public_post=current).pk, snapshot.pk)
+        self.assertEqual(EditorialArticle.objects.get(public_post_id=current.pk).pk, snapshot.pk)
         self.assertEqual(ArticleRevision.objects.count(), 2)
 
-        MigrationExecutor(connection).migrate([("blog", "0011_unify_editorial_admin")])
+        self.restore_database_schema()
         snapshot.refresh_from_db()
         self.assertFalse(snapshot.legacy)
         self.assertTrue(snapshot.revisions.filter(pk=revision.pk).exists())
         self.assertEqual(snapshot.revisions.get(number=snapshot.published_revision_number).payload["categoryId"],
                          str(current.category_id))
         self.assertEqual(snapshot.public_post_id, published.pk)
+        self.assertIsNone(snapshot.public_post.withdrawn_at)
         self.assertContains(self.client.get(url), "Original Markdown")
+        self.assertContains(self.client.get(reverse("sitemap_xml")), f"{url}</loc>")
         self.assertEqual(ArticleRevision.objects.count(), 3)

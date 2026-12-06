@@ -28,3 +28,19 @@
   outline: 2px solid #a78bfa;
   outline-offset: 3px;
 }
+
+.editorial-diff {
+  padding: 1rem;
+  color: var(--body-fg);
+  background: var(--darkened-bg);
+  border: 1px solid var(--border-color);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editorial-preview-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 1rem;
+}

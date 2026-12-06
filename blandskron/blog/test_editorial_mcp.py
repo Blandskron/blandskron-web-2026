@@ -14,8 +14,10 @@ from jsonschema import Draft202012Validator
 from .agent_access import issue_staging_credential, revoke_staging_credentials
 from .editorial_mcp import LEGACY_VERSION, MODERN_VERSION
 from .editorial_schedule import SANTIAGO
+from .editorial_workflow import save_working_draft
 from .models import (
-    ArticleRevision, Category, EditorialAgent, EditorialAgentCredential, EditorialDecision, Post, PublicationJob, Tag,
+    ArticleRevision, Category, EditorialAgent, EditorialAgentCredential, EditorialDecision, MediaAsset, Post,
+    PublicationJob, Tag,
 )
 
 
@@ -242,6 +244,17 @@ class EditorialMcpTests(TestCase):
             revision_id=edited["revisionId"], action=EditorialDecision.Action.PUBLISHED, actor=owner,
         ).count(), 1)
         self.assertEqual(PublicationJob.objects.get(article_id=article_id).status, PublicationJob.Status.COMPLETED)
+
+    def test_agent_cannot_attach_private_media_or_read_a_revision_with_private_media(self):
+        actor = get_user_model().objects.create_superuser(username="media-editor")
+        asset = MediaAsset.objects.create(label="Private test asset", image=b"", width=1, height=1, created_by=actor)
+        changes = {"hero": {"assetId": str(asset.pk), "alt": "Portada privada"}}
+        self.tool_problem(self.call("create_draft", {"draft": {**DRAFT, **changes}, "idempotencyKey": KEY}), 422, "invalid_draft")
+        created = self.result(self.call("create_draft", {"draft": DRAFT, "idempotencyKey": KEY}))["structuredContent"]
+        article_id = created["articleId"]
+        original = ArticleRevision.objects.get(article_id=article_id)
+        save_working_draft(actor, article_id, original.pk, changes)
+        self.tool_problem(self.call("get_draft", {"articleId": article_id}), 404, "draft_not_found")
 
     def test_foreign_drafts_and_publication_are_denied(self):
         created = self.result(self.call("create_draft", {"draft": DRAFT, "idempotencyKey": KEY}))["structuredContent"]
