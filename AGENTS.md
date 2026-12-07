@@ -11,7 +11,7 @@ Aplicación web corporativa Blandskron. Es un proyecto Django monolítico con do
 3. [`docs/agent/TESTS.md`](docs/agent/TESTS.md)
 4. [`docs/agent/DATA_SCHEMA.md`](docs/agent/DATA_SCHEMA.md)
 5. [`docs/agent/RUNBOOK.md`](docs/agent/RUNBOOK.md)
-6. La [skill del sistema de diseño](.agents/skills/blandskron-design-system/SKILL.md) para cambios visuales.
+6. [`docs/ROADMAP.md`](docs/ROADMAP.md) para las mejoras planificadas y la [skill del sistema de diseño](.agents/skills/blandskron-design-system/SKILL.md) para cambios visuales.
 
 ## Stack detectado
 
